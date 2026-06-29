@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grammaire Synesthésique — une expérience</title>
+<meta name="description" content="Un langage commun pour décrire l'architecture multimodale d'une expérience sensorielle.">
+<style>
+  :root, [data-theme="dark"]{
+    --bg:#0d0d0f; --bg2:#16161b; --panel:#1d1d23; --panel2:#23232b; --line:#33333d;
+    --ink:#f0ede6; --ink2:#bdb8ad; --ink3:#928c82;
+    --emp:#8fd28f; --emp-bg:rgba(143,210,143,.14);
+    --ns:#e6b968; --ns-bg:rgba(230,185,104,.14);
+    --des:#c6a8e8; --des-bg:rgba(198,168,232,.16);
+    --shadow:0 10px 40px rgba(0,0,0,.45);
+    --glow1:#1d1d27; --glow2:#181820;
+  }
+  [data-theme="light"]{
+    --bg:#f4f1ea; --bg2:#fbfaf6; --panel:#ffffff; --panel2:#f3f0e9; --line:#e0dace;
+    --ink:#1b1a16; --ink2:#56514a; --ink3:#857f74;
+    --emp:#2e7d32; --emp-bg:rgba(46,125,50,.10);
+    --ns:#9a6a12; --ns-bg:rgba(154,106,18,.10);
+    --des:#6a47ad; --des-bg:rgba(106,71,173,.10);
+    --shadow:0 12px 38px rgba(40,34,20,.12);
+    --glow1:#eee9df; --glow2:#f0ebe1;
+  }
+  *{box-sizing:border-box}
+  html{overflow-x:hidden}
+  body{
+    margin:0; min-height:100vh; display:flex; flex-direction:column;
+    background:
+      radial-gradient(1200px 700px at 80% -12%, var(--glow1) 0%, transparent 55%),
+      radial-gradient(900px 600px at 6% 112%, var(--glow2) 0%, transparent 50%),
+      var(--bg);
+    color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    line-height:1.55; -webkit-font-smoothing:antialiased; transition:background .4s, color .4s;
+  }
+  .serif{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 22px;width:100%;display:flex;flex-direction:column;flex:1 0 auto}
+  header{padding:36px 0 12px}
+  .kicker{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink3);margin:0 0 11px}
+  h1{font-weight:500;font-size:clamp(30px,5vw,50px);line-height:1.05;margin:0 0 12px;letter-spacing:-.01em}
+  h1 em{font-style:italic;color:var(--ink2)}
+  .lede{max-width:670px;color:var(--ink2);font-size:16px;margin:0 0 20px}
+  .legend{display:flex;flex-wrap:wrap;gap:9px 16px;align-items:center;font-size:12px;color:var(--ink2);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:13px 0}
+  .tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+  .tag::before{content:"";width:7px;height:7px;border-radius:50%}
+  .tag.emp{color:var(--emp);background:var(--emp-bg)} .tag.emp::before{background:var(--emp)}
+  .tag.ns{color:var(--ns);background:var(--ns-bg)} .tag.ns::before{background:var(--ns)}
+  .tag.des{color:var(--des);background:var(--des-bg)} .tag.des::before{background:var(--des)}
+  .legend .lbl{color:var(--ink3)}
+  nav{display:flex;gap:6px;align-items:center;position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);padding:13px 0;margin-bottom:6px;border-bottom:1px solid var(--line)}
+  nav button{font:inherit;font-size:14px;font-weight:600;color:var(--ink2);background:none;border:1px solid transparent;border-radius:999px;padding:8px 17px;cursor:pointer;transition:.18s}
+  nav button:hover{color:var(--ink)}
+  nav button.active{color:var(--ink);background:var(--panel);border-color:var(--line)}
+  nav .spacer{flex:1}
+  .iconbtn{font-size:13px!important;padding:8px 13px!important;border:1px solid var(--line)!important;border-radius:999px}
+  .iconbtn:hover{color:var(--ink);background:var(--panel)}
+  section.view{display:none;padding:24px 0 40px}
+  section.view.active{display:block;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .sectitle{font-size:24px;font-weight:500;margin:0 0 5px}
+  .secsub{color:var(--ink2);font-size:14.5px;max-width:700px;margin:0 0 22px}
+  /* axis bar */
+  .axisbar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 22px}
+  .axisbar button{font:inherit;font-size:13px;font-weight:600;color:var(--ink2);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 15px;cursor:pointer;transition:.15s}
+  .axisbar button:hover{color:var(--ink);border-color:var(--ink3)}
+  .axisbar button.active{color:var(--ink);border-color:var(--ink2);background:var(--panel2)}
+  /* dimensions (formes / textures) */
+  .dimsplit{display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:start}
+  @media(max-width:720px){.dimsplit{grid-template-columns:1fr}}
+  .formgal{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .formcell{border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;cursor:pointer;background:var(--panel);transition:.15s}
+  .formcell:hover{border-color:var(--ink3);transform:translateY(-2px)}
+  .formcell.sel{border-color:var(--ink);box-shadow:var(--shadow)}
+  .formcell .fgic{width:46px;height:46px;margin:0 auto 6px;border-radius:10px}
+  .formcell .fgname{font-size:10.5px;font-weight:600;color:var(--ink2);line-height:1.2}
+  .texlist{display:flex;flex-direction:column;gap:8px}
+  .texchip{font:inherit;text-align:left;font-size:14px;font-weight:600;color:var(--ink2);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 14px;cursor:pointer;transition:.15s}
+  .texchip:hover{color:var(--ink);border-color:var(--ink3)}
+  .texchip.sel{color:var(--ink);border-color:var(--ink);background:var(--panel2)}
+  .grouphead2{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin:8px 0 6px}
+  .secsub2{color:var(--ink2);font-size:13px;max-width:640px;margin:0 0 14px}
+  .lecdiv{border:none;border-top:1px solid var(--line);margin:32px 0 24px}
+  .famreader{margin-top:16px;border:1px solid var(--line);border-radius:18px;background:var(--bg2);overflow:hidden;box-shadow:var(--shadow);animation:fade .3s ease}
+  .frhead{display:flex;align-items:center;gap:16px;padding:20px 22px}
+  .frhead .fric{width:58px;height:58px;border-radius:14px;flex:none}
+  .frhead .frtit{flex:1}
+  .frname{font-size:23px}
+  .frstat{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);margin-top:4px}
+  .frnote{font-size:13px;color:var(--ink2);padding:0 22px 8px;line-height:1.5}
+  .frdims{padding:4px 22px 22px}
+  .frdims .dim{grid-template-columns:96px 1fr}
+  /* couleurs */
+  .colorxp{display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:start}
+  @media(max-width:720px){.colorxp{grid-template-columns:1fr}}
+  .picker{user-select:none;touch-action:none}
+  .svbox{position:relative;width:100%;height:200px;border-radius:12px;border:1px solid var(--line);cursor:crosshair;overflow:hidden}
+  .svknob{position:absolute;width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5);transform:translate(-50%,-50%);pointer-events:none}
+  .huebar{position:relative;width:100%;height:16px;border-radius:8px;margin-top:12px;cursor:pointer;background:linear-gradient(to right,#f00 0%,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,#f00 100%)}
+  .hueknob{position:absolute;top:-3px;width:8px;height:22px;border-radius:4px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5);transform:translateX(-50%);pointer-events:none}
+  .pickrow{display:flex;gap:12px;align-items:center;margin-top:14px}
+  .swatch{width:54px;height:54px;border-radius:12px;border:1px solid var(--line)}
+  .hexread{font-family:ui-monospace,monospace;font-size:14px;font-weight:700;margin-bottom:4px}
+  #colInput{width:54px;height:30px;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+  .colpanel .crow{padding:15px 0;border-top:1px solid var(--line)}
+  .colpanel .crow:first-child{border-top:none;padding-top:0}
+  .colpanel .clab{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3);margin-bottom:9px}
+  .colpanel .ctaste{font-size:22px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .colfams{display:flex;gap:10px;flex-wrap:wrap}
+  .colfam{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:10px;padding:7px 11px;cursor:pointer;background:var(--panel);transition:.15s}
+  .colfam:hover{border-color:var(--ink2);transform:translateY(-2px)}
+  .colfam .cfic{width:30px;height:30px;border-radius:7px}
+  .colfam .cfname{font-size:13px;font-weight:700}
+  .colfam .cfd{font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em}
+  .crossbundle{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:13.5px}
+  .crossbundle .ck{color:var(--ink3);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding-top:2px}
+  /* atlas */
+  .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+  @media(max-width:880px){.grid{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:520px){.grid{grid-template-columns:repeat(2,1fr)}}
+  .famgroup{margin-bottom:26px}
+  .grouphead{font-size:12.5px;font-weight:700;letter-spacing:.05em;color:var(--ink2);text-transform:uppercase;margin:0 0 12px;display:flex;align-items:center;gap:10px}
+  .grouphead::after{content:"";flex:1;height:1px;background:var(--line)}
+  .gcount{font-size:11px;color:var(--ink3);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-weight:600}
+  .fam{position:relative;border:1px solid var(--line);border-radius:14px;padding:12px 11px 11px;cursor:pointer;background:var(--panel);transition:.18s}
+  .fam:hover{transform:translateY(-3px);border-color:var(--ink3);box-shadow:var(--shadow)}
+  .fam .ic{width:100%;aspect-ratio:1;border-radius:11px;display:block;margin-bottom:9px}
+  .fam .fname{font-size:12.5px;font-weight:700;letter-spacing:.01em;line-height:1.2}
+  .fam .fnum{position:absolute;top:9px;right:11px;font-size:10px;color:var(--ink3);font-variant-numeric:tabular-nums}
+  .statdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:middle}
+  .fam .fstat{font-size:9.5px;color:var(--ink3);text-transform:uppercase;letter-spacing:.07em;margin-top:3px}
+  .statusKey{display:flex;flex-wrap:wrap;gap:7px 18px;font-size:12px;color:var(--ink2);margin:22px 0 0}
+  .statusKey b{color:var(--ink)}
+  /* drawer */
+  .drawer-host{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:60}
+  .drawer-bg{position:absolute;inset:0;background:rgba(5,5,7,.55);opacity:0;transition:.28s;pointer-events:none}
+  .drawer-bg.open{opacity:1;pointer-events:auto}
+  .drawer{position:absolute;top:0;right:0;height:100%;width:min(470px,94vw);background:var(--bg2);border-left:1px solid var(--line);transform:translateX(100%);transition:transform .32s cubic-bezier(.4,0,.1,1);overflow-y:auto;pointer-events:auto;box-shadow:var(--shadow)}
+  .drawer.open{transform:none}
+  .drawer .dhead{padding:26px 26px 18px;position:relative}
+  .drawer .dic{width:62px;height:62px;border-radius:14px;margin-bottom:14px}
+  .drawer h2{font-size:25px;font-weight:500;margin:0 0 6px}
+  .drawer .dstat{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2)}
+  .drawer .dnote{font-size:13px;color:var(--ink2);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin:14px 0 0;line-height:1.5}
+  .closebtn{position:absolute;top:18px;right:22px;background:none;border:none;color:var(--ink2);font-size:28px;cursor:pointer;line-height:1}
+  .closebtn:hover{color:var(--ink)}
+  .dims{padding:4px 26px 34px}
+  .dim{display:grid;grid-template-columns:88px 1fr;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:13.5px}
+  .dim .k{color:var(--ink3);font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding-top:2px}
+  .dim .v{color:var(--ink)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+  .chip{font-size:12px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:3px 9px;color:var(--ink2)}
+  /* lecture */
+  .profcards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:760px){.profcards{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:480px){.profcards{grid-template-columns:1fr}}
+  .pcard{border:1px solid var(--line);border-radius:14px;padding:15px;cursor:pointer;background:var(--panel);transition:.18s}
+  .pcard:hover{transform:translateY(-3px);border-color:var(--ink3);box-shadow:var(--shadow)}
+  .pcard.sel{border-color:var(--ink);box-shadow:var(--shadow)}
+  .pcard .picons{display:flex;gap:5px;margin-bottom:10px;align-items:center;flex-wrap:wrap}
+  .pcard .picons .mini{width:27px;height:27px;border-radius:7px}
+  .pcard .picons .sep{color:var(--ink3);font-size:12px}
+  .pcard .pname{font-size:17px;margin-bottom:2px}
+  .pcard .pmode{font-size:11px;color:var(--ink3);text-transform:uppercase;letter-spacing:.07em}
+  .stage{margin-top:24px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg2)}
+  .stagecanvas{position:relative;height:236px;display:flex;align-items:center;justify-content:center;transition:background 1s ease}
+  .stageform{width:118px;height:118px;transition:transform .9s cubic-bezier(.34,1.2,.5,1)}
+  .stagecanvas .ghost{position:absolute;opacity:.14;width:168px;height:168px;filter:blur(2px)}
+  .playerbar{padding:20px 22px}
+  .phaselabel{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:5px;min-height:26px}
+  .phaselabel .pt{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink3)}
+  .phaselabel .pfam{font-size:21px}
+  .phaselabel .pmol{font-size:13px;color:var(--ink2);font-style:italic}
+  .phasetext{color:var(--ink2);font-size:14.5px;min-height:44px;margin-bottom:14px;max-width:660px}
+  .timeline{position:relative;height:6px;background:var(--line);border-radius:3px;cursor:pointer;margin-bottom:8px}
+  .timeline .fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;width:0}
+  .timeline .seg{position:absolute;top:-4px;width:2px;height:14px;background:var(--bg2)}
+  .tlmarks{display:flex;font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:.07em}
+  .tlmarks span{flex:1;text-align:center}
+  .tlmarks span:first-child{text-align:left}.tlmarks span:last-child{text-align:right}
+  .controls{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+  .pbtn{background:var(--ink);color:var(--bg);border:none;border-radius:999px;padding:9px 22px;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
+  .pbtn.ghost{background:none;color:var(--ink2);border:1px solid var(--line)}
+  .pbtn:hover{opacity:.88}
+  .modechip{font-size:11px;color:var(--ink2);border:1px solid var(--line);border-radius:999px;padding:4px 12px;text-transform:uppercase;letter-spacing:.07em}
+  /* test */
+  .testcard{border:1px solid var(--line);border-radius:18px;background:var(--bg2);padding:28px;max-width:720px;margin:0 auto;box-shadow:var(--shadow)}
+  .qmeta{font-size:12px;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:18px;display:flex;justify-content:space-between}
+  .partition{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:6px 0 18px}
+  .partition .pic{width:54px;height:54px;border-radius:12px}
+  .partition .arrow{color:var(--ink3);font-size:20px}
+  .cues{text-align:center;color:var(--ink);font-size:15.5px;font-style:italic;margin:0 auto 24px;max-width:550px}
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:520px){.options{grid-template-columns:1fr}}
+  .opt{border:1.5px solid var(--line);border-radius:12px;padding:15px 16px;cursor:pointer;background:var(--panel);color:var(--ink);font-size:15px;font-weight:600;transition:.15s;text-align:left;font-family:inherit}
+  .opt:hover{border-color:var(--ink);background:var(--panel2)}
+  .opt.correct{border-color:var(--emp);background:var(--emp-bg);color:var(--ink)}
+  .opt.wrong{border-color:#d4566f;background:rgba(212,86,111,.14);color:var(--ink)}
+  .opt:disabled{cursor:default}
+  .feedback{margin-top:18px;font-size:14px;color:var(--ink2);border-top:1px solid var(--line);padding-top:16px;display:none;line-height:1.6}
+  .feedback.show{display:block}
+  .feedback b{color:var(--ink)}
+  .scorebar{display:flex;gap:18px;align-items:center;margin-top:22px;font-size:13px;color:var(--ink2)}
+  .nextbtn{margin-left:auto}
+  .intro{max-width:680px}
+  .intro .disc{font-size:13px;color:var(--ink2);background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--ns);border-radius:8px;padding:13px 15px;margin:18px 0;line-height:1.6}
+  .result{text-align:center}
+  .result .big{font-size:52px;margin:6px 0}
+  .result .verdict{font-size:16px;color:var(--ink);margin-bottom:6px}
+  footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--ink3);font-size:12.5px;line-height:1.7;margin-top:auto}
+  footer b{color:var(--ink2)}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="kicker" id="t-kicker"></p>
+    <h1 class="serif" id="t-title"></h1>
+    <p class="lede" id="t-lede"></p>
+    <div class="legend">
+      <span class="lbl" id="t-legintro"></span>
+      <span class="tag emp" id="t-emp"></span>
+      <span class="tag ns" id="t-ns"></span>
+      <span class="tag des" id="t-des"></span>
+      <span class="lbl" id="t-legend-end"></span>
+    </div>
+  </header>
+
+  <nav>
+    <button data-view="atlas" class="active" id="nav-atlas"></button>
+    <button data-view="couleurs" id="nav-couleurs"></button>
+    <button data-view="formes" id="nav-formes"></button>
+    <button data-view="textures" id="nav-textures"></button>
+    <button data-view="lecture" id="nav-lecture"></button>
+    <button data-view="test" id="nav-test"></button>
+    <span class="spacer"></span>
+    <button id="langToggle" class="iconbtn"></button>
+    <button id="themeToggle" class="iconbtn"></button>
+    <button id="soundToggle" class="iconbtn"></button>
+  </nav>
+
+  <section class="view active" id="view-atlas">
+    <h2 class="sectitle serif" id="t-atlas-title"></h2>
+    <p class="secsub" id="t-atlas-sub"></p>
+    <div id="famGrid" class="grid"></div>
+    <div class="statusKey" id="statusKey"></div>
+  </section>
+
+  <section class="view" id="view-couleurs">
+    <h2 class="sectitle serif" id="t-col-title"></h2>
+    <p class="secsub" id="t-col-sub"></p>
+    <div class="colorxp">
+      <div class="picker">
+        <div class="svbox" id="svBox"><div class="svknob" id="svKnob"></div></div>
+        <div class="huebar" id="hueBar"><div class="hueknob" id="hueKnob"></div></div>
+        <div class="pickrow">
+          <div class="swatch" id="colSwatch"></div>
+          <div><div class="hexread" id="colHex"></div><input type="color" id="colInput"></div>
+        </div>
+      </div>
+      <div class="colpanel" id="colPanel"></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-formes">
+    <h2 class="sectitle serif" id="t-form-title"></h2>
+    <p class="secsub" id="t-form-sub"></p>
+    <div class="dimsplit">
+      <div class="formgal" id="formGal"></div>
+      <div class="colpanel" id="formPanel"></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-textures">
+    <h2 class="sectitle serif" id="t-tex-title"></h2>
+    <p class="secsub" id="t-tex-sub"></p>
+    <div class="dimsplit">
+      <div class="texlist" id="texList"></div>
+      <div class="colpanel" id="texPanel"></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-lecture">
+    <h2 class="sectitle serif" id="t-lecture-title"></h2>
+    <p class="secsub" id="t-lecture-sub"></p>
+    <h3 class="grouphead2" id="t-lec-fam"></h3>
+    <p class="secsub2" id="t-lec-fam-sub"></p>
+    <div class="profcards" id="famReadCards"></div>
+    <div class="famreader hidden" id="famReader"></div>
+    <hr class="lecdiv">
+    <h3 class="grouphead2" id="t-lec-prof"></h3>
+    <p class="secsub2" id="t-lec-prof-sub"></p>
+    <div class="profcards" id="profCards"></div>
+    <div class="stage hidden" id="stage">
+      <div class="stagecanvas" id="stageCanvas">
+        <div class="ghost" id="stageGhost"></div>
+        <div class="stageform" id="stageForm"></div>
+      </div>
+      <div class="playerbar">
+        <div class="phaselabel">
+          <span class="pt" id="phaseT"></span>
+          <span class="pfam serif" id="phaseFam">—</span>
+          <span class="pmol" id="phaseMol"></span>
+        </div>
+        <div class="phasetext" id="phaseText"></div>
+        <div class="timeline" id="timeline"><div class="fill" id="tlFill"></div></div>
+        <div class="tlmarks" id="tlMarks"></div>
+        <div class="controls">
+          <button class="pbtn" id="playBtn"></button>
+          <button class="pbtn ghost" id="restartBtn">↺</button>
+          <span class="modechip" id="modeChip"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-test">
+    <div id="testIntro" class="intro">
+      <h2 class="sectitle serif" id="t-test-title"></h2>
+      <p class="secsub" id="t-test-sub"></p>
+      <div class="disc" id="t-test-disc"></div>
+      <button class="pbtn" id="startTest"></button>
+    </div>
+    <div id="testGame" class="hidden">
+      <div class="testcard">
+        <div class="qmeta"><span id="qcount"></span><span id="qscore"></span></div>
+        <div class="partition" id="qpartition"></div>
+        <div class="cues" id="qcues"></div>
+        <div class="options" id="qoptions"></div>
+        <div class="feedback" id="qfeedback"></div>
+        <div class="scorebar"><span id="qprogress"></span><button class="pbtn nextbtn hidden" id="nextBtn"></button></div>
+      </div>
+    </div>
+    <div id="testResult" class="hidden">
+      <div class="testcard result">
+        <p class="qmeta" style="justify-content:center" id="t-res-label"></p>
+        <div class="big serif" id="resScore"></div>
+        <p class="verdict" id="resVerdict"></p>
+        <p class="secsub" id="resNote" style="margin:14px auto 22px"></p>
+        <div class="controls" style="justify-content:center">
+          <button class="pbtn" id="replayTest"></button>
+          <button class="pbtn ghost" id="exportTest"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer id="t-footer"></footer>
+</div>
+
+<div class="drawer-host">
+  <div class="drawer-bg" id="drawerBg"></div>
+  <aside class="drawer" id="drawer">
+    <div class="dhead">
+      <button class="closebtn" id="drawerClose">×</button>
+      <div class="dic" id="dIc"></div>
+      <h2 class="serif" id="dName"></h2>
+      <div class="dstat" id="dStat"></div>
+      <div class="dnote" id="dNote"></div>
+    </div>
+    <div class="dims" id="dDims"></div>
+  </aside>
+</div>
+
+<script>
+"use strict";
+/* ============ STRUCTURE (langue-indépendante) — lexique v0.3 ============
+   cg = groupe couleur · fg = groupe forme · tg = groupe texture (axes de navigation) */
+const FAMILIES = [
+  {id:"electrique",num:"01",color:"#8DBE00",form:"triangle",statut:"CONCEPTUELLE",opp:"doux",cg:"verts",fg:"pointes",tg:"frais"},
+  {id:"brulant",num:"02",color:"#D42B0A",form:"triangle-acere",statut:"CHIMESTHÉSIE",opp:"frais",cg:"rouges",fg:"pointes",tg:"brulant"},
+  {id:"maillard",num:"03",color:"#B87000",form:"eclat",statut:"PERCEPTUELLE",cg:"bruns",fg:"eclatfleur",tg:"sec"},
+  {id:"doux",num:"04",color:"#E8789A",form:"circle",statut:"PARTIELLE",opp:"electrique",cg:"violets",fg:"ronds",tg:"cremeux"},
+  {id:"floral",num:"05",color:"#7B52C0",form:"flower",statut:"PERCEPTUELLE",cg:"violets",fg:"eclatfleur",tg:"aerien"},
+  {id:"terreux",num:"06",color:"#2E5218",form:"organic",statut:"NON-TESTABLE",cg:"verts",fg:"organiques",tg:"sec"},
+  {id:"fermente",num:"07",color:"#7A9400",form:"bubble",statut:"PERCEPTUELLE",cg:"verts",fg:"fluides",tg:"juteux"},
+  {id:"fruite",num:"08",color:"#E85A00",form:"drop",statut:"PARTIELLE",cg:"rouges",fg:"fluides",tg:"juteux"},
+  {id:"animal",num:"09",color:"#7A6855",form:"organic-amb",statut:"GÉNÉTIQUE",cg:"sombres",fg:"organiques",tg:"charnel"},
+  {id:"boise",num:"10",color:"#C06800",form:"spiral",statut:"PARTIELLE",cg:"bruns",fg:"spirales",tg:"sec"},
+  {id:"frais",num:"11",color:"#3A8EC8",form:"diamond",statut:"PARTIELLE",opp:"brulant",cg:"bleus",fg:"cristal",tg:"frais"},
+  {id:"fume",num:"12",color:"#3A3A3A",form:"fragment",statut:"PERCEPTUELLE",cg:"sombres",fg:"net",tg:"sec"},
+  {id:"epice",num:"13",color:"#9C3010",form:"triangle-warm",statut:"PERCEPTUELLE",cg:"rouges",fg:"pointes",tg:"brulant"},
+  {id:"aldehydique",num:"14",color:"#D8D8D8",form:"rectangle",statut:"PARTIELLE",light:true,cg:"clairs",fg:"net",tg:"aerien"},
+  {id:"marin",num:"15",color:"#4E7EA8",form:"wave",statut:"NON-TESTABLE",cg:"bleus",fg:"fluides",tg:"juteux"},
+  {id:"resineux",num:"16",color:"#336328",form:"spiral-long",statut:"CONCEPTUELLE",cg:"verts",fg:"spirales",tg:"sec"},
+  {id:"umami",num:"17",color:"#6A3010",form:"circle-dense",statut:"GOÛT",cg:"bruns",fg:"ronds",tg:"cremeux"},
+  {id:"lactique",num:"18",color:"#E2CFAE",form:"circle-opaque",statut:"GOÛT",light:true,cg:"clairs",fg:"ronds",tg:"cremeux"},
+];
+const FAM = Object.fromEntries(FAMILIES.map(f=>[f.id,f]));
+const STAT_COLOR = {PERCEPTUELLE:"#5bb85b",CONCEPTUELLE:"#a87fda",PARTIELLE:"#d8a657","NON-TESTABLE":"#5b92c4",GOÛT:"#c0703a",CHIMESTHÉSIE:"#c0703a","GÉNÉTIQUE":"#d88a57"};
+const AXIS_FIELD = {couleurs:"cg",formes:"fg",textures:"tg"};
+const AXIS_ORDER = {
+  cg:["verts","rouges","bruns","bleus","violets","clairs","sombres"],
+  fg:["pointes","ronds","spirales","organiques","cristal","eclatfleur","fluides","net"],
+  tg:["cremeux","frais","brulant","sec","aerien","juteux","charnel"],
+};
+
+const STAT_LABEL = {
+  fr:{PERCEPTUELLE:"Perceptuelle",CONCEPTUELLE:"Conceptuelle",PARTIELLE:"Partielle","NON-TESTABLE":"Non-testable",GOÛT:"Goût","CHIMESTHÉSIE":"Chimesthésie","GÉNÉTIQUE":"Génétique"},
+  en:{PERCEPTUELLE:"Perceptual",CONCEPTUELLE:"Conceptual",PARTIELLE:"Partial","NON-TESTABLE":"Untestable",GOÛT:"Taste","CHIMESTHÉSIE":"Chemesthesis","GÉNÉTIQUE":"Genetic"},
+};
+
+const FAM_T = {
+ fr:{
+  electrique:{name:"Électrique",note:"Percentile 34–57 ≈ aléatoire : acide+citrus+vert ne partagent pas d'odeur commune. C'est une métaphore d'acuité, pas une classe olfactive — ne pas y substituer les membres comme s'ils sentaient pareil.",olf:"Hexanal (vert-frais ✓emp) · acide acétique · linalool · limonène",gus:"Acidité vive · pas de sucré · légère amertume minérale",vis:"Jaune-vert saturé · angles · surfaces tendues · lumière directe",son:"Aigu · tempo rapide · attaque franche · pizzicato",tac:"Pétillant · mordant · léger · frais sans froid",tmp:"Matin · printemps · attaque",mem:"Citron pressé · réveil soudain · orage qui approche",ex:["Zeste de citron vert","Verjus","Kimchi jeune","Margarita","Air après la pluie"]},
+  brulant:{name:"Brûlant",note:"TRPV1/TRPA1 — hors olfaction, non testable sur Dravnieks. C'est une sensation chimique, pas une odeur.",olf:"Capsaïcine (TRPV1, non olfactif ✓emp) · cinnamaldéhyde (TRPA1) · pipérine",gus:"Brûlure chimique TRPV1 · piquant · amertume derrière",vis:"Rouge vif → orange · triangle acéré · bord net",son:"Percussion sèche · impact · silence puis claquement",tac:"Chaleur pénétrante · brûlure qui monte · dissipation lente",tmp:"Midi · été · impact → finale longue",mem:"Morsure de piment · friction · feu de bois",ex:["Scotch Bonnet","Harissa","Moutarde forte","Wasabi","Gingembre jeune"]},
+  maillard:{name:"Maillard",note:"Percentile 77–100 : un vrai regroupement perceptuel d'odeur.",olf:"Méthylpyrazines (chocolat-noisette) · furfural (caramel-amande) · 2-acétylpyridine (popcorn)",gus:"Umami profond · amertume agréable · rondeur grillée",vis:"Brun doré · granuleux · lumière chaude · croustillant",son:"Crépitement · grave-chaud · texture dense",tac:"Chaleur sèche · croûte · résistance puis céder",tmp:"Après-midi · automne · corps et fond",mem:"Pain au four · café qui infuse · viande saisie",ex:["Croûte de pain","Espresso","Cacao torréfié","Caramel brun","Fond de veau"],signal:"Méthylpyrazines + furfural"},
+  doux:{name:"Doux-enveloppant",note:"Cohésion méthode-dépendante. La vanilline amplifie le sucré (effet OITE ✓emp) mais l'effet est généralement petit (≈ −20–50 % de sucre à douceur constante).",olf:"Vanilline (amplifie le sucré ✓emp) · furaneol (fraise-coton) · lactones",gus:"Sucrosité amplifiée · corps crémeux · pas d'acidité vive · rondeur",vis:"Rose pâle · crème · formes rondes (bouba) · lumière diffuse",son:"Legato · harmoniques chauds · tempo lent · médium-grave",tac:"Crémeux · velouté · chaud sans brûler · fondant",tmp:"Après-dîner · hiver · finale",mem:"Cuisine d'enfance · gâteau vanille · sécurité",ex:["Crème brûlée","Rhum vieux","Fraise mûre","Pain d'épices","Chocolat blanc"]},
+  floral:{name:"Floral-éthéré",note:"Percentile 96–100 : regroupement perceptuel net.",olf:"Géraniol (rose-citronné) · linalool (lavande) · hédione (jasmin, VN1R1 ✓emp) · β-ionone (violette, seuil 7 ng/L ✓emp)",gus:"Goût peu marqué · légère douceur · parfois astringence de pétale",vis:"Blanc-lilas · translucide · formes asymétriques douces · lumière filtrée",son:"Médium-clair · sustain long · réverbération · flûté",tac:"Aérien · léger · soyeux · contact minimal",tmp:"Crépuscule · printemps-été · notes de cœur",mem:"Jardin au coucher · parfum d'une personne",ex:["Eau de rose","Litchi","Gewurztraminer","Earl grey","Mojito"],signal:"Géraniol = signature Kampot"},
+  terreux:{name:"Terreux-profond",note:"La géosmine, signature de la famille, est absente de l'atlas Dravnieks — la cohésion n'a pas pu être testée.",olf:"Géosmine (terre-pluie, seuil ~5–10 ng/L ✓emp) · 1-octén-3-ol (champignon) · β-caryophyllène",gus:"Umami terreux · astringence · amertume végétale · profondeur minérale",vis:"Brun foncé · vert mousse · irrégulier · granuleux",son:"Grave · lent · résonant · bourdon",tac:"Lourd · humide · rugueux · froid-humide",tmp:"Aube · automne-hiver · notes de fond",mem:"Sous-bois après pluie · cave · terre retournée",ex:["Truffe noire","Betterave crue","Shiitake séché","Pu-erh","Mezcal terreux"],signal:"Géosmine = mémoire pluie quasi-universelle ✓emp"},
+  fermente:{name:"Fermenté-vivant",note:"Percentile 100/100/100 — le cluster le plus net de tout le lexique.",olf:"Acide lactique · acide acétique · acide butyrique (fromage) · DMS (trace)",gus:"Acidité complexe vivante · umami de ferment · corps enrobant",vis:"Vert trouble · ocre · cellulaire · bulles · opaque",son:"Effervescent · médium-grave · murmure · organique",tac:"Piquant diffus · texture variable · vivant · carbonatation légère",tmp:"Cycle complet · toute saison · corps profond",mem:"Cave à fromage · marché asiatique · levain",ex:["Kéfir","Miso blanc","Sauce soja","Fromage vieux","Lambic"]},
+  fruite:{name:"Fruité-juteux",note:"Les esters sont perceptuellement dispersés. β-damascénone = amplificateur fruité à très bas seuil (2 ng/L ✓emp).",olf:"β-damascénone (framboise, 2 ng/L ✓emp) · β-ionone (violette, 7 ng/L) · nootkatone (pamplemousse, 1 µg/L ✓emp) · éthyl butyrate",gus:"Acidité fruitée · sucré vif · corps juteux · légèreté",vis:"Orange-rouge saturé · formes rondes-tendues · surface humide",son:"Tonique · joyeux · médium-aigu · brillant",tac:"Juteux · succulent · turgescent · tendu",tmp:"Été · attaque-corps · fraîcheur initiale",mem:"Fruit mûr éclaté · confiture qui chauffe",ex:["Framboise","Pamplemousse rose","Ananas","Rosé de Provence"],signal:"β-damascénone"},
+  animal:{name:"Animal-musc",note:"Signatures absentes de l'atlas + perception génétiquement variable. ~30–40 % ne perçoivent pas l'androsténone (OR7D4 ✓emp). La même expérience produit des lectures radicalement différentes selon le génotype.",olf:"Androsténone (musc-phéromone, OR7D4, ~30–40 % anosmie ✓emp) · ambroxan (~15–25 % anosmie ✓emp) · acide butyrique haute dose",gus:"Umami animal · gras · arrière-plan charnel difficile à nommer",vis:"Gris chaud · ambre trouble · formes organiques · texture peau",son:"Drone grave · hypnotique · vibration lente · sans attaque",tac:"Chaud-humide · lourd · peau · présence physique",tmp:"Nuit · fond extrême · sillage",mem:"Présence corporelle · cuir · bête sauvage",ex:["Truffe noire","Viande vieillie","Fromages forts","Ambroxan en parfumerie"]},
+  boise:{name:"Boisé-ambré",note:"Cohésion méthode-dépendante / faible. L'anosmie à l'Iso-E-Super (~20–25 %) est secondaire (aucune source primaire ⚠ns) ; le « 30–50 % » souvent cité est une transposition probable depuis l'androsténone.",olf:"Iso-E-Super (cèdre, ~20–25 % anosmie ⚠ns) · β-caryophyllène · ambroxan · vanilline (fond)",gus:"Tanins · amertume agréable · corps chaleureux · longueur",vis:"Brun-rouge · ocre · grain de bois · spirale · profondeur",son:"Médium · sustain · timbre chaleureux · cordes · lent",tac:"Sec · résistant · chaleur douce · longueur",tmp:"Automne-hiver · notes de fond · vieillissement",mem:"Bibliothèque ancienne · temple · whisky vieux",ex:["Single malt","Cognac","Oud","Santal","Bordeaux vieilli"]},
+  frais:{name:"Frais-cristallin",note:"Menthol/eucalyptol/camphre — méthode-dépendant. Le froid du menthol est une illusion thermique (TRPM8 ✓emp), pas une température.",olf:"Menthol (TRPM8 froid ✓emp) · limonène (citrus-frais) · nonanal (gras-floral-propre)",gus:"Fraîcheur TRPM8 (illusion thermique) · acidité légère · légèreté",vis:"Bleu-blanc · cristallin · géométrique pur · transparence · éclat froid",son:"Silence · ou aigu très pur · froid · sans réverbération",tac:"Froid · net · claquant · propre · instantané",tmp:"Matin d'hiver · altitude · début",mem:"Menthe fraîche · eau de montagne · air de glacier",ex:["Mojito","Menthe poivrée","Gin London Dry","Yuzu"]},
+  fume:{name:"Fumé-sombre",note:"Percentile 90–100 : regroupement perceptuel solide.",olf:"Pyridines (fumé-grillé) · soufrés (DMS trace) · phénols fumés (gaïacol, crésol)",gus:"Amertume profonde · âcreté légère · persistance · complexité",vis:"Noir · gris anthracite · fragments · opaque",son:"Distordu · grave saturé · grain · bruit blanc grave",tac:"Âcre · rugosité · chaleur sombre",tmp:"Nuit · hiver · fond extrême · long sillage",mem:"Braise mourante · forêt brûlée · charbon",ex:["Mezcal joven","Lapsang souchong","Whisky tourbé (Islay)","BBQ fumé"]},
+  epice:{name:"Épicé-chaud",note:"Percentile 87–100. Cinnamaldéhyde ↔ eugénol : cosine 0.856 ✓emp — pratiquement interchangeables.",olf:"Eugénol (clou) · cinnamaldéhyde (cannelle, TRPA1) · pipérine (poivre) · β-caryophyllène",gus:"Chaleur diffuse (pas brûlure) · complexité épicée · longueur",vis:"Brun-rouge · ocre-orangé · angulaire mais chaud · doré",son:"Mélodie grave lente · chaleureux · sustain · boisé",tac:"Chaleur diffuse · enveloppante · longue",tmp:"Hiver · après-midi · corps long · après-repas",mem:"Marché aux épices · vin chaud · cuisine indienne",ex:["Cannelle","Clou de girofle","Poivre Kampot","Mole","Chai"]},
+  aldehydique:{name:"Aldéhydique-propre",note:"Aldéhydes C7–C10 — méthode-dépendant.",olf:"Nonanal (gras-rosé C9) · aldéhydes C10–C12 (savonneux) · hexanal (vert-propre)",gus:"Quasi-neutre · légèrement gras · propre",vis:"Blanc pur · argent · lignes droites · géométrie froide · éclat",son:"Aigu froid · statique · presque silence",tac:"Lisse · savonneux · sec · impersonnel · efficace",tmp:"Matin · transitoire · note de tête",mem:"Linge propre · hôtel de luxe · blanchisserie",ex:["Chanel N°5 (fond)","Savon de Marseille","Lait frais","Beurre frais"]},
+  marin:{name:"Marin-iodé",note:"DMS et composés iodés absents de l'atlas Dravnieks — cohésion non testée.",olf:"DMS (mer-moule-truffe) · composés iodés · algues · minéral salin",gus:"Salinité · umami minéral · iodé · légèreté aqueuse",vis:"Bleu-gris · turquoise trouble · vague horizontale · mouvement",son:"Ambiance · grave doux · répétitif · espace",tac:"Humide · frais-salin · mouvement · vent",tmp:"Toute saison · transitoire · ouverture",mem:"Bord de mer · huître ouverte · marée basse",ex:["Huître","Oursin","Nori","Nuoc-mâm","Chablis"]},
+  resineux:{name:"Résineux-balsamique",note:"Percentile 10–58 ≈ aléatoire : pin+citrus+eucalyptol+résines ne partagent pas d'odeur. Métaphore « fraîcheur boisée ».",olf:"β-pinène · limonène en contexte boisé · résines (labdanum) · encens",gus:"Légère amertume résineuse · bouche nette · longueur",vis:"Vert sombre-forêt · brun-vert · spirale allongée",son:"Médium · sustain long · résonance · silence de forêt",tac:"Sec mais pas rugueux · légèrement collant · froid-tempéré",tmp:"Hiver · nuit · notes de cœur-fond",mem:"Forêt de pins · résine · encens · sauna",ex:["Gin (genièvre)","Romarin","Sapin","Mastic","Encens japonais"]},
+  umami:{name:"Umami-profond",note:"Hors olfaction Dravnieks — c'est un goût (T1R1/T1R3), pas une odeur.",olf:"Soufrés (allicine) · DMS · méthylpyrazines (contexte) · nucléotides (indirect)",gus:"Umami pur · corps long · salivation · profondeur sans amertume",vis:"Brun-doré sombre · dense · rond · translucide-brun",son:"Grave saturé-chaleureux · dense · sustain infini",tac:"Enrobant · salivant · remplit la bouche",tmp:"Corps de séquence · long · persistant",mem:"Bouillon mijoté · dashi · sauce soja · kombu",ex:["Miso vieux","Parmesan 36 mois","Sauce soja","Tomate concentrée rôtie"]},
+  lactique:{name:"Lactique-crémeux",note:"Diacétyl/lactones — partielle, sur la frontière goût/texture.",olf:"Acide lactique (crémeux-frais) · diacétyl (beurre) · lactones (lait-pêche)",gus:"Rondeur · sucré discret · acide crémeux · corps couvrant",vis:"Blanc opaque · crème · rond dense",son:"Legato · médium · velouté · sans articulation nette",tac:"Crémeux · enrobant · tiède · lisse",tmp:"Finale · corps long · fermentation douce",mem:"Yaourt maison · fromage frais · beurre de qualité",ex:["Chèvre frais","Labneh","Beurre noisette","Kéfir","Chardonnay en fût"]},
+ },
+ en:{
+  electrique:{name:"Electric",note:"Percentile 34–57 ≈ chance: sour+citrus+green share no common odor. A metaphor for sharpness, not an olfactory class — don't substitute its members as if they smelled alike.",olf:"Hexanal (fresh-green ✓emp) · acetic acid · linalool · limonene",gus:"Bright acidity · no sweetness · slight mineral bitterness",vis:"Saturated yellow-green · angles · taut surfaces · direct light",son:"High-pitched · fast tempo · sharp attack · pizzicato",tac:"Sparkling · biting · light · cool without cold",tmp:"Morning · spring · the attack",mem:"Squeezed lemon · sudden waking · an approaching storm",ex:["Lime zest","Verjus","Young kimchi","Margarita","Air after rain"]},
+  brulant:{name:"Burning",note:"TRPV1/TRPA1 — outside olfaction, untestable on Dravnieks. A chemical sensation, not an odor.",olf:"Capsaicin (TRPV1, non-olfactory ✓emp) · cinnamaldehyde (TRPA1) · piperine",gus:"TRPV1 chemical burn · pungent · bitterness behind",vis:"Bright red → orange · sharp triangle · clean edge",son:"Dry percussion · impact · silence then a crack",tac:"Penetrating heat · a burn that rises · slow fade",tmp:"Midday · summer · impact → long finish",mem:"Chili's bite · friction · wood fire",ex:["Scotch Bonnet","Harissa","Hot mustard","Wasabi","Young ginger"]},
+  maillard:{name:"Maillard",note:"Percentile 77–100: a genuine perceptual odor cluster.",olf:"Methylpyrazines (chocolate-hazelnut) · furfural (caramel-almond) · 2-acetylpyridine (popcorn)",gus:"Deep umami · pleasant bitterness · roasted roundness",vis:"Golden brown · granular · warm light · crisp",son:"Crackle · warm-low · dense texture",tac:"Dry heat · crust · resistance then yield",tmp:"Afternoon · autumn · body and base",mem:"Bread in the oven · brewing coffee · seared meat",ex:["Bread crust","Espresso","Roasted cacao","Brown caramel","Veal stock"],signal:"Methylpyrazines + furfural"},
+  doux:{name:"Sweet-enveloping",note:"Method-dependent cohesion. Vanillin amplifies sweetness (OITE effect ✓emp) but the effect is generally small (≈ −20–50% sugar at constant sweetness).",olf:"Vanillin (amplifies sweetness ✓emp) · furaneol (strawberry-cotton) · lactones",gus:"Amplified sweetness · creamy body · no sharp acidity · roundness",vis:"Pale pink · cream · round (bouba) shapes · diffuse light",son:"Legato · warm harmonics · slow tempo · low-mid",tac:"Creamy · velvety · warm without burning · melting",tmp:"After dinner · winter · the finish",mem:"Childhood kitchen · vanilla cake · safety",ex:["Crème brûlée","Aged rum","Ripe strawberry","Gingerbread","White chocolate"]},
+  floral:{name:"Floral-ethereal",note:"Percentile 96–100: a clear perceptual cluster.",olf:"Geraniol (rose-citrus) · linalool (lavender) · hedione (jasmine, VN1R1 ✓emp) · β-ionone (violet, threshold 7 ng/L ✓emp)",gus:"Faint taste · slight sweetness · sometimes petal astringency",vis:"White-lilac · translucent · soft asymmetric shapes · filtered light",son:"Clear-mid · long sustain · reverb · flute-like",tac:"Airy · light · silky · minimal contact",tmp:"Dusk · spring-summer · heart notes",mem:"A garden at sundown · someone's perfume",ex:["Rose water","Lychee","Gewürztraminer","Earl grey","Mojito"],signal:"Geraniol = Kampot signature"},
+  terreux:{name:"Earthy-deep",note:"Geosmine, the family's signature, is absent from the Dravnieks atlas — cohesion couldn't be tested.",olf:"Geosmine (earth-rain, threshold ~5–10 ng/L ✓emp) · 1-octen-3-ol (mushroom) · β-caryophyllene",gus:"Earthy umami · astringency · vegetal bitterness · mineral depth",vis:"Dark brown · moss green · irregular · granular",son:"Low · slow · resonant · drone",tac:"Heavy · damp · rough · cold-wet",tmp:"Dawn · autumn-winter · base notes",mem:"Undergrowth after rain · cellar · turned earth",ex:["Black truffle","Raw beet","Dried shiitake","Pu-erh","Earthy mezcal"],signal:"Geosmine = near-universal rain memory ✓emp"},
+  fermente:{name:"Fermented-living",note:"Percentile 100/100/100 — the sharpest cluster in the whole lexicon.",olf:"Lactic acid · acetic acid · butyric acid (cheese) · DMS (trace)",gus:"Complex living acidity · ferment umami · coating body",vis:"Cloudy green · ochre · cellular · bubbles · opaque",son:"Effervescent · low-mid · murmur · organic",tac:"Diffuse tingle · variable texture · alive · light carbonation",tmp:"Full cycle · all seasons · deep body",mem:"Cheese cave · Asian market · sourdough starter",ex:["Kefir","White miso","Soy sauce","Aged cheese","Lambic"]},
+  fruite:{name:"Fruity-juicy",note:"Esters are perceptually scattered. β-damascenone = a very-low-threshold fruity amplifier (2 ng/L ✓emp).",olf:"β-damascenone (raspberry, 2 ng/L ✓emp) · β-ionone (violet, 7 ng/L) · nootkatone (grapefruit, 1 µg/L ✓emp) · ethyl butyrate",gus:"Fruity acidity · bright sweetness · juicy body · lightness",vis:"Saturated orange-red · round-taut shapes · wet surface",son:"Tonic · joyful · high-mid · bright",tac:"Juicy · succulent · turgid · taut",tmp:"Summer · attack-body · initial freshness",mem:"Bursting ripe fruit · jam warming up",ex:["Raspberry","Pink grapefruit","Pineapple","Provence rosé"],signal:"β-damascenone"},
+  animal:{name:"Animal-musk",note:"Signatures absent from the atlas + genetically variable perception. ~30–40% can't smell androstenone (OR7D4 ✓emp). The same experience reads radically differently by genotype.",olf:"Androstenone (musk-pheromone, OR7D4, ~30–40% anosmia ✓emp) · ambroxan (~15–25% anosmia ✓emp) · high-dose butyric acid",gus:"Animal umami · fat · a fleshy, hard-to-name background",vis:"Warm grey · cloudy amber · organic shapes · skin texture",son:"Low drone · hypnotic · slow vibration · no attack",tac:"Warm-damp · heavy · skin · physical presence",tmp:"Night · extreme base · sillage",mem:"Bodily presence · leather · wild beast",ex:["Black truffle","Aged meat","Strong cheeses","Ambroxan in perfumery"]},
+  boise:{name:"Woody-amber",note:"Method-dependent / weak cohesion. Iso-E-Super anosmia (~20–25%) is a secondary figure (no primary source ⚠ns); the oft-cited \"30–50%\" is likely transposed from androstenone.",olf:"Iso-E-Super (cedar, ~20–25% anosmia ⚠ns) · β-caryophyllene · ambroxan · vanillin (base)",gus:"Tannins · pleasant bitterness · warm body · length",vis:"Red-brown · ochre · wood grain · spiral · depth",son:"Mid · sustain · warm timbre · strings · slow",tac:"Dry · resistant · gentle warmth · length",tmp:"Autumn-winter · base notes · aging",mem:"Old library · temple · aged whisky",ex:["Single malt","Cognac","Oud","Sandalwood","Aged Bordeaux"]},
+  frais:{name:"Fresh-crystalline",note:"Menthol/eucalyptol/camphor — method-dependent. Menthol's cold is a thermal illusion (TRPM8 ✓emp), not a temperature.",olf:"Menthol (TRPM8 cold ✓emp) · limonene (citrus-fresh) · nonanal (fatty-floral-clean)",gus:"TRPM8 freshness (thermal illusion) · slight acidity · lightness",vis:"Blue-white · crystalline · pure geometry · transparency · cold sparkle",son:"Silence · or a very pure high · cold · no reverb",tac:"Cold · clean · snapping · pure · instant",tmp:"Winter morning · altitude · the beginning",mem:"Fresh mint · mountain water · glacier air",ex:["Mojito","Peppermint","London Dry gin","Yuzu"]},
+  fume:{name:"Smoky-dark",note:"Percentile 90–100: a solid perceptual cluster.",olf:"Pyridines (smoky-grilled) · sulfur compounds (trace DMS) · smoky phenols (guaiacol, cresol)",gus:"Deep bitterness · light acridity · persistence · complexity",vis:"Black · anthracite grey · fragments · opaque",son:"Distorted · saturated low · grain · low white noise",tac:"Acrid · roughness · dark heat",tmp:"Night · winter · extreme base · long sillage",mem:"Dying embers · burnt forest · charcoal",ex:["Mezcal joven","Lapsang souchong","Peated whisky (Islay)","Smoked BBQ"]},
+  epice:{name:"Spicy-warm",note:"Percentile 87–100. Cinnamaldehyde ↔ eugenol: cosine 0.856 ✓emp — practically interchangeable.",olf:"Eugenol (clove) · cinnamaldehyde (cinnamon, TRPA1) · piperine (pepper) · β-caryophyllene",gus:"Diffuse warmth (not a burn) · spiced complexity · length",vis:"Red-brown · orange-ochre · angular yet warm · golden",son:"Slow low melody · warm · sustain · woody",tac:"Diffuse warmth · enveloping · long",tmp:"Winter · afternoon · long body · after the meal",mem:"Spice market · mulled wine · Indian cooking",ex:["Cinnamon","Clove","Kampot pepper","Mole","Chai"]},
+  aldehydique:{name:"Aldehydic-clean",note:"C7–C10 aldehydes — method-dependent.",olf:"Nonanal (fatty-rosy C9) · C10–C12 aldehydes (soapy) · hexanal (clean-green)",gus:"Near-neutral · slightly fatty · clean",vis:"Pure white · silver · straight lines · cold geometry · sparkle",son:"Cold high · static · almost silent",tac:"Smooth · soapy · dry · impersonal · efficient",tmp:"Morning · transient · top note",mem:"Clean linen · luxury hotel · laundry",ex:["Chanel N°5 (base)","Marseille soap","Fresh milk","Fresh butter"]},
+  marin:{name:"Marine-iodine",note:"DMS and iodine compounds absent from the Dravnieks atlas — cohesion untested.",olf:"DMS (sea-mussel-truffle) · iodine compounds · seaweed · saline mineral",gus:"Salinity · mineral umami · iodine · watery lightness",vis:"Blue-grey · cloudy turquoise · horizontal wave · movement",son:"Ambient · soft low · repetitive · space",tac:"Damp · cool-saline · movement · wind",tmp:"All seasons · transient · the opening",mem:"Seaside · an opened oyster · low tide",ex:["Oyster","Sea urchin","Nori","Fish sauce","Chablis"]},
+  resineux:{name:"Resinous-balsamic",note:"Percentile 10–58 ≈ chance: pine+citrus+eucalyptol+resins share no odor. A \"woody freshness\" metaphor.",olf:"β-pinene · limonene in a woody context · resins (labdanum) · incense",gus:"Slight resinous bitterness · clean mouth · length",vis:"Dark forest green · brown-green · elongated spiral",son:"Mid · long sustain · resonance · forest silence",tac:"Dry but not rough · slightly sticky · cool-temperate",tmp:"Winter · night · heart-base notes",mem:"Pine forest · resin · incense · sauna",ex:["Gin (juniper)","Rosemary","Fir","Mastic","Japanese incense"]},
+  umami:{name:"Umami-deep",note:"Outside Dravnieks olfaction — a taste (T1R1/T1R3), not an odor.",olf:"Sulfur compounds (allicin) · DMS · methylpyrazines (in context) · nucleotides (indirect)",gus:"Pure umami · long body · salivation · depth without bitterness",vis:"Dark golden-brown · dense · round · translucent-brown",son:"Saturated-warm low · dense · infinite sustain",tac:"Coating · salivating · fills the mouth",tmp:"Body of the sequence · long · persistent",mem:"Simmered broth · dashi · soy sauce · kombu",ex:["Aged miso","36-month Parmesan","Soy sauce","Roasted tomato paste"]},
+  lactique:{name:"Lactic-creamy",note:"Diacetyl/lactones — partial, on the taste/texture border.",olf:"Lactic acid (creamy-fresh) · diacetyl (butter) · lactones (milk-peach)",gus:"Roundness · discreet sweetness · creamy acidity · covering body",vis:"Opaque white · cream · dense round",son:"Legato · mid · velvety · no clear articulation",tac:"Creamy · coating · warm · smooth",tmp:"The finish · long body · gentle fermentation",mem:"Homemade yogurt · fresh cheese · good butter",ex:["Fresh goat cheese","Labneh","Brown butter","Kefir","Barrel-aged Chardonnay"]},
+ }
+};
+
+const PROFILES = [
+  {id:"kampot",seq:["electrique","brulant","floral","boise"],name:{fr:"Poivre Kampot noir",en:"Black Kampot pepper"},mode:{fr:"Cascade",en:"Cascade"},phases:[
+    {fam:"electrique",t:{fr:"Attaque",en:"Attack"},mol:{fr:"hexanal",en:"hexanal"},txt:{fr:"Vert frais, vif : la première étincelle, à peine déglutie.",en:"Fresh, bright green: the first spark, barely swallowed."}},
+    {fam:"brulant",t:{fr:"Corps",en:"Body"},mol:{fr:"pipérine",en:"piperine"},txt:{fr:"La chaleur du poivre monte en surface, courte et franche.",en:"Pepper's heat rises to the surface, short and clean."}},
+    {fam:"floral",t:{fr:"Cœur",en:"Heart"},mol:{fr:"géraniol",en:"geraniol"},txt:{fr:"Une rose citronnée s'ouvre — la signature du Kampot (✓emp).",en:"A lemony rose opens — the Kampot signature (✓emp)."}},
+    {fam:"boise",t:{fr:"Finale",en:"Finish"},mol:{fr:"β-caryophyllène",en:"β-caryophyllene"},txt:{fr:"Le bois-poivre persiste, profond et sec.",en:"The pepper-wood lingers, deep and dry."}},
+  ]},
+  {id:"whisky",seq:["fume","maillard","animal","doux"],name:{fr:"Whisky tourbé (Islay)",en:"Peated whisky (Islay)"},mode:{fr:"Cascade",en:"Cascade"},phases:[
+    {fam:"fume",t:{fr:"Attaque",en:"Attack"},mol:{fr:"phénols de tourbe",en:"peat phenols"},txt:{fr:"La fumée d'abord : médicinale, vaste, presque iodée.",en:"Smoke first: medicinal, vast, almost iodine-like."}},
+    {fam:"maillard",t:{fr:"Corps",en:"Body"},mol:{fr:"vanilline (fût)",en:"vanillin (cask)"},txt:{fr:"Le grillé sucré du fût de chêne réchauffe la fumée.",en:"The sweet roast of the oak cask warms the smoke."}},
+    {fam:"animal",t:{fr:"Finale",en:"Finish"},mol:{fr:"—",en:"—"},txt:{fr:"Un fond charnel monte, presque cuir.",en:"A fleshy base rises, almost leather."}},
+    {fam:"doux",t:{fr:"Sillage",en:"Trail"},mol:{fr:"—",en:"—"},txt:{fr:"Et reste une douceur tardive, paradoxale.",en:"And a late, paradoxical sweetness remains."}},
+  ]},
+  {id:"vinrouge",seq:["fruite","epice","terreux","boise","animal"],name:{fr:"Vin rouge",en:"Red wine"},mode:{fr:"Cascade",en:"Cascade"},phases:[
+    {fam:"fruite",t:{fr:"Attaque",en:"Attack"},mol:{fr:"esters / β-damascénone",en:"esters / β-damascenone"},txt:{fr:"Le fruit rouge éclate d'abord, juteux.",en:"Red fruit bursts first, juicy."}},
+    {fam:"epice",t:{fr:"Corps",en:"Body"},mol:{fr:"eugénol",en:"eugenol"},txt:{fr:"Une chaleur épicée s'installe, sans brûler.",en:"A spiced warmth settles in, without burning."}},
+    {fam:"terreux",t:{fr:"Cœur",en:"Heart"},mol:{fr:"géosmine-trace",en:"trace geosmine"},txt:{fr:"Le sous-bois apparaît, minéral et profond.",en:"The undergrowth appears, mineral and deep."}},
+    {fam:"boise",t:{fr:"Finale",en:"Finish"},mol:{fr:"tanins / fût",en:"tannins / cask"},txt:{fr:"Le bois structure et allonge la finale.",en:"Wood structures and lengthens the finish."}},
+    {fam:"animal",t:{fr:"Sillage",en:"Trail"},mol:{fr:"—",en:"—"},txt:{fr:"Un cuir discret reste en mémoire.",en:"A discreet leather stays in memory."}},
+  ]},
+  {id:"dashi",seq:["marin","umami"],name:{fr:"Dashi",en:"Dashi"},mode:{fr:"Fusion ⊗",en:"Fusion ⊗"},phases:[
+    {fam:"marin",t:{fr:"Composant",en:"Component"},mol:{fr:"kombu (glutamate)",en:"kombu (glutamate)"},txt:{fr:"D'un côté, la mer : iodée, minérale, fraîche.",en:"On one side, the sea: iodine, mineral, fresh."}},
+    {fam:"umami",t:{fr:"Composant",en:"Component"},mol:{fr:"katsuobushi (inosinate)",en:"katsuobushi (inosinate)"},txt:{fr:"De l'autre, l'umami : profond, salivant, sans amertume.",en:"On the other, umami: deep, salivating, without bitterness."}},
+    {fam:"umami",t:{fr:"Fusion",en:"Fusion"},mol:{fr:"synergie glutamate × inosinate",en:"glutamate × inosinate synergy"},txt:{fr:"Les deux fusionnent en une 3ᵉ chose — un bouillon qui n'est ni l'un ni l'autre.",en:"The two fuse into a 3rd thing — a broth that is neither one nor the other."}},
+  ]},
+  {id:"mezcal",seq:["fume","maillard","epice","aldehydique"],name:{fr:"Mezcal tourbé",en:"Smoky mezcal"},mode:{fr:"Addition ⊕",en:"Addition ⊕"},phases:[
+    {fam:"fume",t:{fr:"+ Fumé",en:"+ Smoky"},mol:{fr:"phénols",en:"phenols"},txt:{fr:"L'agave grillé, la fumée du four enterré.",en:"Roasted agave, smoke from the buried oven."}},
+    {fam:"maillard",t:{fr:"+ Maillard",en:"+ Maillard"},mol:{fr:"furanones",en:"furanones"},txt:{fr:"Le sucre caramélisé de la piña cuite.",en:"The caramelized sugar of the cooked piña."}},
+    {fam:"epice",t:{fr:"+ Épicé",en:"+ Spicy"},mol:{fr:"—",en:"—"},txt:{fr:"Une chaleur poivrée traverse.",en:"A peppery warmth runs through."}},
+    {fam:"aldehydique",t:{fr:"+ Aldéhydique",en:"+ Aldehydic"},mol:{fr:"—",en:"—"},txt:{fr:"Et une netteté alcooleuse, presque savonneuse, en bordure.",en:"And an alcoholic, almost soapy crispness at the edge."}},
+  ]},
+  {id:"champagne",seq:["electrique","fermente","floral"],name:{fr:"Champagne brut",en:"Brut champagne"},mode:{fr:"Addition + Cascade",en:"Addition + Cascade"},phases:[
+    {fam:"electrique",t:{fr:"Attaque",en:"Attack"},mol:{fr:"acidité / CO₂",en:"acidity / CO₂"},txt:{fr:"L'acidité vive et le pétillant fin frappent ensemble.",en:"Bright acidity and fine fizz strike together."}},
+    {fam:"fermente",t:{fr:"Corps",en:"Body"},mol:{fr:"autolyse (levures)",en:"autolysis (yeast)"},txt:{fr:"La brioche de l'autolyse arrondit l'attaque.",en:"The brioche of autolysis rounds the attack."}},
+    {fam:"floral",t:{fr:"Rétro",en:"Retro"},mol:{fr:"—",en:"—"},txt:{fr:"Et un floral léger remonte en rétro-olfaction.",en:"And a light floral rises in retro-olfaction."}},
+  ]},
+];
+
+const ROUNDS = [
+  {seq:["electrique","brulant","floral","boise"],answer:0,
+   cue:{fr:"Attaque vert-vive · chaleur de surface qui monte · une rose citronnée · un bois sec qui persiste.",en:"Bright-green attack · surface heat rising · a lemony rose · a dry wood that lingers."},
+   opts:{fr:["Poivre Kampot noir","Gingembre confit","Piment d'Espelette","Cardamome verte"],en:["Black Kampot pepper","Candied ginger","Espelette pepper","Green cardamom"]},
+   why:{fr:"La rose citronnée du cœur (géraniol, ✓emp signature Kampot) + la chaleur courte de la pipérine signent le poivre noir, pas un piment ni le gingembre.",en:"The lemony rose in the heart (geraniol, ✓emp Kampot signature) + piperine's short heat signal black pepper, not a chili nor ginger."}},
+  {seq:["fume","maillard","animal","doux"],answer:0,
+   cue:{fr:"Fumée médicinale d'abord · puis un grillé sucré de fût · un fond presque cuir · une douceur tardive.",en:"Medicinal smoke first · then a sweet cask roast · an almost-leather base · a late sweetness."},
+   opts:{fr:["Whisky tourbé (Islay)","Café froid sur-extrait","Mezcal jeune","Thé lapsang souchong"],en:["Peated whisky (Islay)","Over-extracted cold coffee","Young mezcal","Lapsang souchong tea"]},
+   why:{fr:"Le grillé du fût (Maillard) et la douceur de sillage distinguent le whisky du mezcal (Fumé+Épicé sans fût) et du lapsang (Fumé sans Maillard de chêne).",en:"The cask roast (Maillard) and the sweet trail set whisky apart from mezcal (Smoky+Spicy, no cask) and lapsang (Smoky without oak Maillard)."}},
+  {seq:["marin","umami"],mode:"⊗",answer:0,
+   cue:{fr:"La mer iodée fondue à un umami profond · salivation · profondeur sans amertume.",en:"Iodine sea fused with deep umami · salivation · depth without bitterness."},
+   opts:{fr:["Dashi","Bouillon de poule","Sauce soja","Eau de mer"],en:["Dashi","Chicken broth","Soy sauce","Seawater"]},
+   why:{fr:"La fusion Marin ⊗ Umami (glutamate du kombu × inosinate du katsuobushi) est exactement le dashi. La sauce soja serait Fermenté+Umami.",en:"The Marine ⊗ Umami fusion (kombu glutamate × katsuobushi inosinate) is exactly dashi. Soy sauce would be Fermented+Umami."}},
+  {seq:["maillard","fume","doux"],mode:"↔→",answer:0,
+   cue:{fr:"Un torréfié éclatant en tension avec une amertume sombre · puis une finale qui s'adoucit.",en:"A bright roast in tension with a dark bitterness · then a finish that softens."},
+   opts:{fr:["Chocolat noir 85 %","Espresso serré","Caramel brûlé","Cacao cru"],en:["85% dark chocolate","Tight espresso","Burnt caramel","Raw cacao"]},
+   why:{fr:"Le contraste Maillard ↔ amer résolu par une finale Douce est le profil du chocolat noir. L'espresso resterait amer sans finale douce.",en:"The Maillard ↔ bitter contrast resolved by a Sweet finish is dark chocolate. Espresso would stay bitter with no sweet finish."}},
+  {seq:["electrique","fermente","floral"],mode:"⊕",answer:0,
+   cue:{fr:"Électrique et pétillant · acidité fine de levures · un floral léger qui remonte en rétro.",en:"Electric and sparkling · fine yeasty acidity · a light floral rising in retro."},
+   opts:{fr:["Champagne brut","Cidre brut","Limonade au sureau","Vinho verde"],en:["Brut champagne","Dry cider","Elderflower lemonade","Vinho verde"]},
+   why:{fr:"L'acidité + le pétillant + la brioche de l'autolyse (Fermenté) + le floral rétro signent le champagne. Le cidre n'aurait pas l'autolyse.",en:"Acidity + fizz + the brioche of autolysis (Fermented) + a retro floral signal champagne. Cider would lack the autolysis."}},
+  {seq:["terreux","animal"],mode:"⊗",answer:0,
+   cue:{fr:"Un terreux profond de sous-bois fondu à un fond animal · musc · humidité de cave.",en:"A deep undergrowth earthiness fused with an animal base · musk · cellar damp."},
+   opts:{fr:["Truffe noire","Betterave rôtie","Champignon de Paris","Cèpe séché"],en:["Black truffle","Roasted beet","Button mushroom","Dried porcini"]},
+   why:{fr:"La fusion Terreux ⊗ Animal (le musc) est la truffe noire. La betterave est Terreux+Doux ; le champignon de Paris, Terreux léger sans l'animal.",en:"The Earthy ⊗ Animal fusion (the musk) is black truffle. Beet is Earthy+Sweet; button mushroom is light Earthy without the animal note."}},
+];
+
+const STRINGS = {
+ fr:{
+  langLabel:"FR", themeLabelDark:"☾ sombre", themeLabelLight:"☀ clair", soundOn:"🔊 son actif", soundOff:"🔇 son coupé",
+  kicker:"Lexique synesthésique · prototype d'expérience",
+  title:'La grammaire <em>synesthésique</em>',
+  lede:"Un ingrédient n'est pas une chose, c'est un profil de molécules. Une expérience sensorielle n'est pas une liste de sensations, c'est une <strong>architecture multimodale</strong>. Voici un langage commun pour la décrire — et un terrain de jeu pour le mettre à l'épreuve.",
+  legintro:"Chaque correspondance porte son statut :", emp:"✓emp — vérifié", ns:"⚠ns — non sourçable", des:"◆des — design d'auteur",
+  legendEnd:"Rien n'est présenté comme prouvé sans l'avoir mesuré.",
+  navAtlas:"Atlas", navColors:"Couleurs", navLecture:"Lecture", navTest:"Le test",
+  atlasTitle:"18 familles, posées sur un continuum",
+  atlasSub:'L\'espace olfactif est un <em>continuum</em>, pas un jeu de catégories nettes. Les 18 familles sont une <strong>grille de design</strong> posée par-dessus. Cliquez pour entrer dans une famille et lire son portrait multimodal.',
+  colTitle:"Entrer par la couleur",
+  colSub:"Promène-toi dans le spectre. La grammaire te répond : le goût que la couleur évoque (robuste pour 4 teintes seulement), les familles olfactives les plus proches, et le portrait multimodal de la plus proche.",
+  colGoutLab:"Goût évoqué · couleur→goût",
+  colFamLab:"Familles les plus proches · couleur→famille = ◆des",
+  colCrossLab:"Cross-modalités de la famille la plus proche",
+  tastes:{sucre:"Sucré",sale:"Salé",acide:"Acide",amer:"Amer",orange:"Entre sucré et acide",neutre:"Neutre — pas de goût marqué",none:"Pas de correspondance goût robuste"},
+  robustLab:"✓emp robuste (~75 %, cross-culturel)", designLab:"◆des — design",
+  crossKeys:{forme:"Forme",son:"Sonore",texture:"Tactile",gout:"Gustatif",ex:"Exemples"},
+  navForms:"Formes", navTextures:"Textures",
+  formTitle:"Entrer par la forme", formSub:"Parcours le vocabulaire de formes. Chaque forme dit ce qu'elle évoque (Bouba/Kiki est robuste ✓emp ; le reste est ◆des), les familles qui la portent, et leur portrait multimodal.",
+  formMeaningLab:"Ce que la forme évoque", formFamLab:"Familles qui portent cette forme",
+  formNames:{triangle:"Triangle / pointe",circle:"Cercle",diamond:"Cristal / diamant",drop:"Goutte",spiral:"Spirale",bubble:"Bulle",wave:"Vague",organic:"Organique",eclat:"Éclat / étoile",rectangle:"Rectangle fin",flower:"Pentagone-fleur",fragment:"Fragment"},
+  formMeanings:{triangle:"Acéré · piquant · direct · attaque",circle:"Rond · enveloppant · doux · crémeux",diamond:"Net · froid · précis · minéral",drop:"Juteux · tendu · humide",spiral:"Complexe · évolutif · persistant",bubble:"Effervescent · fermenté · léger",wave:"Fluide · marin · oscillant",organic:"Vivant · terreux · charnel",eclat:"Explosif · volatil · note de tête",rectangle:"Linéaire · net · aldéhydique",flower:"Floral · ouvert · aérien",fragment:"Brisé · âcre · dissous"},
+  texTitle:"Entrer par la texture", texSub:"Choisis une qualité tactile. La grammaire te montre les familles qui la portent et leur portrait multimodal.",
+  texDescLab:"Texture", texFamLab:"Familles de cette texture",
+  textureDesc:{cremeux:"Gras, liants : enrobe sans résister",frais:"Net, claquant, froid sans froid",brulant:"Chaleur pénétrante qui monte",sec:"Croûte, grain, friction, rugueux",aerien:"Léger, soyeux, contact minimal",juteux:"Humide, effervescent, vivant",charnel:"Peau, lourd, présence physique"},
+  lecFamLab:"Matières premières — les 18 familles", lecProfLab:"Ingrédients & profils composés", rawMaterial:"Matière première",
+  lecFamSub:"Les briques élémentaires. Clique une famille : tout son portrait multimodal s'affiche d'un coup, juste en dessous, et son timbre joue une fois.",
+  lecProfSub:"Des compositions qui se jouent dans le temps : attaque → corps → finale → sillage.",
+  replaySound:"rejouer",
+  axisNames:{familles:"Familles",couleurs:"Couleurs",formes:"Formes",textures:"Textures"},
+  axisLabels:{
+    color:{verts:"Verts",rouges:"Rouges & oranges",bruns:"Bruns & ambrés",bleus:"Bleus",violets:"Violets & roses",clairs:"Clairs & neutres",sombres:"Sombres"},
+    form:{pointes:"Pointes △",ronds:"Ronds ○",spirales:"Spirales ꩜",organiques:"Organiques ❋",cristal:"Cristallin ◇",eclatfleur:"Éclat & fleur ✦",fluides:"Fluides ∿◉",net:"Net & fragment ▬"},
+    texture:{cremeux:"Crémeux & fondant",frais:"Frais & claquant",brulant:"Brûlant & pénétrant",sec:"Sec & structuré",aerien:"Aérien & soyeux",juteux:"Juteux & effervescent",charnel:"Charnel & peau"},
+  },
+  lectureTitle:"La partition qui se joue",
+  lectureSub:'L\'aromatique est <em>temporelle</em> : attaque → corps → finale → sillage. Choisissez un profil et regardez sa <strong>trajectoire</strong> se dérouler — couleur, forme et texte synchronisés. Le son (optionnel) repose sur un socle minimal (graves→corps, aigus→légèreté) mais le timbre par famille est du design.',
+  testTitle:"Le test : la grammaire est-elle lisible ?",
+  testSub:"Le but réel de ce lexique est d'être <strong>compris par quelqu'un d'autre que son auteur</strong>. Voici une partition synesthésique (des icônes + quelques indices, sans le nom). À vous de retrouver le plat ou la boisson qu'elle décrit.",
+  testDisc:"<b>Honnêteté de méthode.</b> Ce mini-jeu est un <b>signal exploratoire</b>, pas une preuve. Un public auto-sélectionné est biaisé : il ne remplace pas un pilote contrôlé (N≥30 par marché). Aucune donnée n'est envoyée nulle part — votre score reste dans ce navigateur, exportable à la fin. Ordre et propositions sont mélangés à chaque partie.",
+  startTest:"Commencer →", play:"▶ Jouer", pause:"❚❚ Pause",
+  partitionN:(i,n)=>`Partition ${i} / ${n}`, score:(s)=>`Score : ${s}`,
+  correct:"<b>Juste.</b> ", wrong:(a)=>`<b>Pas tout à fait.</b> La réponse était <b>${a}</b>. `,
+  next:"Suivant →", seeResult:"Voir le résultat →", resultLabel:"Résultat",
+  replay:"Rejouer", exportBtn:"Exporter mes réponses (.json)", res:(s,n)=>`${s} / ${n}`,
+  vGood:"La grammaire vous a été lisible.", nGood:"Au-dessus du seuil indicatif (>50 %) : le langage semble décodable. Mais un échantillon auto-sélectionné ne prouve rien — c'est un signal, pas une validation.",
+  vMid:"Lisible, mais juste.", nMid:"Au-dessus du hasard (25 %) et du seuil (>50 %), sans confort. Les partitions ambiguës (mezcal/whisky, sauce soja/dashi) sont les zones à retravailler.",
+  vBad:"Le langage a résisté.", nBad:"Sous le seuil de 50 % : soit les partitions sont trop ambiguës, soit la grammaire ne porte pas encore seule. C'est précisément l'information utile.",
+  footer:'<b>Ce qu\'on regarde ici.</b> Cette page incarne le <em>langage</em> (la grille des familles, la grammaire temporelle), pas la <em>donnée</em> brute. Les familles sont un vocabulaire descriptif cohérent — ce n\'est <b>pas</b> une preuve qu\'elles « sentent » toutes différemment (le test de cohésion est en partie circulaire). Les correspondances couleur→<b>goût</b> et les effets Bouba/Kiki sont robustes (✓emp) ; les correspondances couleur→<b>odeur</b>, les timbres et la mise en scène temporelle sont du ◆des.<br><br>Version v0.2 · source : <b>lexique synesthésique v0.3</b> · aucune dépendance externe, hébergeable tel quel.',
+  dims:{olf:"Olfactif",gus:"Gustatif",vis:"Visuel",son:"Sonore",tac:"Tactile",tmp:"Temporel",mem:"Mémoriel",ex:"Exemples",signal:"Composé-signal",opp:"Opposé"},
+  statKey:[["PERCEPTUELLE","Perceptuelle","ses composés se regroupent vraiment en odeur"],["CONCEPTUELLE","Conceptuelle","tenue par une métaphore, pas par l'odeur"],["PARTIELLE","Partielle","méthode-dépendante"],["NON-TESTABLE","Non-testable","signature absente de l'atlas Dravnieks"],["GOÛT","Goût / chimesthésie","hors champ olfactif"]],
+  statPrefix:"Statut : ",
+ },
+ en:{
+  langLabel:"EN", themeLabelDark:"☾ dark", themeLabelLight:"☀ light", soundOn:"🔊 sound on", soundOff:"🔇 sound off",
+  kicker:"Synesthetic lexicon · experience prototype",
+  title:'The <em>synesthetic</em> grammar',
+  lede:"An ingredient isn't a thing — it's a profile of molecules. A sensory experience isn't a list of sensations — it's a <strong>multimodal architecture</strong>. Here is a shared language to describe it — and a playground to put it to the test.",
+  legintro:"Every correspondence carries its status:", emp:"✓emp — verified", ns:"⚠ns — unsourceable", des:"◆des — author's design",
+  legendEnd:"Nothing is presented as proven without having been measured.",
+  navAtlas:"Atlas", navColors:"Colors", navLecture:"Reading", navTest:"The test",
+  atlasTitle:"18 families, laid over a continuum",
+  atlasSub:'Olfactory space is a <em>continuum</em>, not clean categories. The 18 families are a <strong>design grid</strong> laid over it. Click to enter a family and read its multimodal portrait.',
+  colTitle:"Enter through color",
+  colSub:"Wander the spectrum. The grammar answers: the taste the color evokes (robust for 4 hues only), the nearest olfactory families, and the multimodal portrait of the closest one.",
+  colGoutLab:"Evoked taste · color→taste",
+  colFamLab:"Nearest families · color→family = ◆des",
+  colCrossLab:"Cross-modalities of the nearest family",
+  tastes:{sucre:"Sweet",sale:"Salty",acide:"Sour",amer:"Bitter",orange:"Between sweet and sour",neutre:"Neutral — no marked taste",none:"No robust taste correspondence"},
+  robustLab:"✓emp robust (~75%, cross-cultural)", designLab:"◆des — design",
+  crossKeys:{forme:"Form",son:"Sound",texture:"Tactile",gout:"Taste",ex:"Examples"},
+  navForms:"Forms", navTextures:"Textures",
+  formTitle:"Enter through form", formSub:"Browse the form vocabulary. Each form states what it evokes (Bouba/Kiki is robust ✓emp; the rest is ◆des), the families that carry it, and their multimodal portrait.",
+  formMeaningLab:"What the form evokes", formFamLab:"Families carrying this form",
+  formNames:{triangle:"Triangle / point",circle:"Circle",diamond:"Crystal / diamond",drop:"Drop",spiral:"Spiral",bubble:"Bubble",wave:"Wave",organic:"Organic",eclat:"Burst / star",rectangle:"Thin rectangle",flower:"Pentagon-flower",fragment:"Fragment"},
+  formMeanings:{triangle:"Sharp · pungent · direct · attack",circle:"Round · enveloping · soft · creamy",diamond:"Crisp · cold · precise · mineral",drop:"Juicy · taut · wet",spiral:"Complex · evolving · persistent",bubble:"Effervescent · fermented · light",wave:"Fluid · marine · oscillating",organic:"Alive · earthy · fleshy",eclat:"Explosive · volatile · top note",rectangle:"Linear · crisp · aldehydic",flower:"Floral · open · airy",fragment:"Broken · acrid · dissolved"},
+  texTitle:"Enter through texture", texSub:"Pick a tactile quality. The grammar shows the families that carry it and their multimodal portrait.",
+  texDescLab:"Texture", texFamLab:"Families of this texture",
+  textureDesc:{cremeux:"Fatty, binding: coats without resisting",frais:"Crisp, snapping, cold without cold",brulant:"Penetrating heat that rises",sec:"Crust, grain, friction, rough",aerien:"Light, silky, minimal contact",juteux:"Wet, effervescent, alive",charnel:"Skin, heavy, physical presence"},
+  lecFamLab:"Raw materials — the 18 families", lecProfLab:"Composed ingredients & profiles", rawMaterial:"Raw material",
+  lecFamSub:"The elementary bricks. Click a family: its whole multimodal portrait shows at once, right below, and its timbre plays once.",
+  lecProfSub:"Compositions that play over time: attack → body → finish → trail.",
+  replaySound:"replay",
+  axisNames:{familles:"Families",couleurs:"Colors",formes:"Forms",textures:"Textures"},
+  axisLabels:{
+    color:{verts:"Greens",rouges:"Reds & oranges",bruns:"Browns & ambers",bleus:"Blues",violets:"Violets & pinks",clairs:"Light & neutral",sombres:"Dark"},
+    form:{pointes:"Points △",ronds:"Rounds ○",spirales:"Spirals ꩜",organiques:"Organic ❋",cristal:"Crystalline ◇",eclatfleur:"Burst & flower ✦",fluides:"Fluids ∿◉",net:"Crisp & fragment ▬"},
+    texture:{cremeux:"Creamy & melting",frais:"Fresh & snapping",brulant:"Burning & penetrating",sec:"Dry & structured",aerien:"Airy & silky",juteux:"Juicy & effervescent",charnel:"Fleshy & skin"},
+  },
+  lectureTitle:"The score that plays",
+  lectureSub:'Aroma is <em>temporal</em>: attack → body → finish → trail. Pick a profile and watch its <strong>trajectory</strong> unfold — color, shape and text in sync. Sound (optional) rests on a minimal base (low→body, high→lightness), but the per-family timbre is design.',
+  testTitle:"The test: is the grammar legible?",
+  testSub:"The real point of this lexicon is to be <strong>understood by someone other than its author</strong>. Here is a synesthetic score (icons + a few cues, no name). Find the dish or drink it describes.",
+  testDisc:"<b>Methodological honesty.</b> This mini-game is an <b>exploratory signal</b>, not proof. A self-selected audience is biased: it doesn't replace a controlled pilot (N≥30 per market). No data is sent anywhere — your score stays in this browser, exportable at the end. Order and options are shuffled each game.",
+  startTest:"Start →", play:"▶ Play", pause:"❚❚ Pause",
+  partitionN:(i,n)=>`Score ${i} / ${n}`, score:(s)=>`Score: ${s}`,
+  correct:"<b>Correct.</b> ", wrong:(a)=>`<b>Not quite.</b> The answer was <b>${a}</b>. `,
+  next:"Next →", seeResult:"See result →", resultLabel:"Result",
+  replay:"Play again", exportBtn:"Export my answers (.json)", res:(s,n)=>`${s} / ${n}`,
+  vGood:"The grammar was legible to you.", nGood:"Above the indicative threshold (>50%): the language seems decodable. But a self-selected sample proves nothing — it's a signal, not a validation.",
+  vMid:"Legible, but tight.", nMid:"Above chance (25%) and threshold (>50%), without comfort. The ambiguous scores (mezcal/whisky, soy sauce/dashi) are the zones to rework.",
+  vBad:"The language resisted.", nBad:"Below the 50% threshold: either the scores are too ambiguous, or the grammar doesn't yet stand alone. That is precisely the useful information.",
+  footer:'<b>What we\'re looking at.</b> This page embodies the <em>language</em> (the family grid, the temporal grammar), not raw <em>data</em>. The families are a coherent descriptive vocabulary — this is <b>not</b> proof they all "smell" different (the cohesion test is partly circular). Color→<b>taste</b> correspondences and Bouba/Kiki effects are robust (✓emp); color→<b>odor</b>, timbres and the temporal staging are ◆des.<br><br>Version v0.2 · source: <b>synesthetic lexicon v0.3</b> · no external dependencies, host as-is.',
+  dims:{olf:"Olfactory",gus:"Taste",vis:"Visual",son:"Sound",tac:"Tactile",tmp:"Temporal",mem:"Memory",ex:"Examples",signal:"Signal compound",opp:"Opposite"},
+  statKey:[["PERCEPTUELLE","Perceptual","its compounds really cluster by odor"],["CONCEPTUELLE","Conceptual","held by a metaphor, not by odor"],["PARTIELLE","Partial","method-dependent"],["NON-TESTABLE","Untestable","signature absent from the Dravnieks atlas"],["GOÛT","Taste / chemesthesis","outside the olfactory field"]],
+  statPrefix:"Status: ",
+ }
+};
+
+/* ============ ÉTAT + HELPERS ============ */
+let lang = localStorage.getItem("lx_lang") || "fr";
+let theme = localStorage.getItem("lx_theme") || "dark";
+let atlasAxis = "familles";
+const S = ()=>STRINGS[lang];
+const tr = (o)=> o ? o[lang] : "";
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+let __ico=0;
+function shade(hex,p){const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;const f=c=>Math.max(0,Math.min(255,Math.round(p<0?c*(1+p):c+(255-c)*p)));r=f(r);g=f(g);b=f(b);return "#"+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);}
+function lum(hex){const n=parseInt(hex.slice(1),16);const a=[(n>>16&255),(n>>8&255),(n&255)].map(c=>{c/=255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4);});return .2126*a[0]+.7152*a[1]+.0722*a[2];}
+function readable(hex){if(theme!=="light"){let c=hex,g=0;while(lum(c)<0.34&&g++<10)c=shade(c,0.26);return c;}else{let c=hex,g=0;while(lum(c)>0.42&&g++<10)c=shade(c,-0.22);return c;}}
+
+/* ============ ICÔNES (provisoires — design = ⏳ Auteur) ============ */
+function renderIcon(form,color,light){
+  const uid="ic"+(__ico++);
+  const w = light ? shade(color,-0.5) : "#ffffff";
+  const op = light? .92 : .94; const bg = color;
+  let shape="";
+  switch(form){
+    case "triangle": shape=`<polygon points="50,17 83,77 17,77" fill="${w}" opacity="${op}"/>`;break;
+    case "triangle-acere": shape=`<polygon points="50,14 80,80 20,80" fill="${w}" opacity="${op}"/><line x1="50" y1="14" x2="50" y2="80" stroke="${bg}" stroke-width="2" opacity=".4"/>`;break;
+    case "triangle-warm": shape=`<polygon points="50,17 81,78 19,78" fill="${w}" opacity=".9"/><circle cx="50" cy="58" r="9" fill="${bg}" opacity=".5"/>`;break;
+    case "eclat": shape=`<polygon points="50,16 55,38 72,26 62,44 82,49 62,54 72,72 50,60 28,72 38,54 18,49 38,44 28,26 45,38" fill="${w}" opacity=".9"/>`;break;
+    case "circle": shape=`<circle cx="50" cy="50" r="31" fill="${w}" opacity="${op}"/>`;break;
+    case "circle-dense": shape=`<circle cx="50" cy="50" r="29" fill="${w}" opacity=".5"/><circle cx="50" cy="50" r="19" fill="${w}" opacity=".55"/><circle cx="50" cy="50" r="9" fill="${w}" opacity=".75"/>`;break;
+    case "circle-opaque": shape=`<circle cx="50" cy="50" r="30" fill="${w}" opacity=".9"/><circle cx="50" cy="44" r="11" fill="${bg}" opacity=".5"/>`;break;
+    case "flower": shape=`<circle cx="50" cy="50" r="11" fill="${w}" opacity=".92"/><circle cx="50" cy="26" r="10" fill="${w}" opacity=".82"/><circle cx="71" cy="38" r="10" fill="${w}" opacity=".82"/><circle cx="67" cy="64" r="10" fill="${w}" opacity=".82"/><circle cx="33" cy="64" r="10" fill="${w}" opacity=".82"/><circle cx="29" cy="38" r="10" fill="${w}" opacity=".82"/>`;break;
+    case "organic": shape=`<polygon points="50,17 70,25 78,48 70,71 50,79 30,71 22,48 30,25" fill="${w}" opacity=".82"/><ellipse cx="50" cy="50" rx="8" ry="13" fill="${bg}" opacity=".5"/>`;break;
+    case "organic-amb": shape=`<path d="M52 20 Q72 17 79 36 Q86 54 75 67 Q67 79 50 76 Q30 73 25 53 Q20 33 33 22 Q42 16 52 20 Z" fill="${w}" opacity=".78"/>`;break;
+    case "bubble": shape=`<circle cx="50" cy="52" r="28" fill="none" stroke="${w}" stroke-width="5.5" opacity=".92"/><circle cx="50" cy="35" r="7" fill="${w}" opacity=".72"/><circle cx="68" cy="60" r="4.5" fill="${w}" opacity=".55"/><circle cx="31" cy="63" r="3.5" fill="${w}" opacity=".5"/>`;break;
+    case "drop": shape=`<path d="M50 18 Q76 38 76 58 A26 26 0 0 1 24 58 Q24 38 50 18 Z" fill="${w}" opacity="${op}"/>`;break;
+    case "spiral": shape=`<path d="M50 50 Q61 39 61 50 Q61 67 44 67 Q27 67 27 45 Q27 25 50 25 Q73 25 73 51 Q73 73 47 75" fill="none" stroke="${w}" stroke-width="5" stroke-linecap="round" opacity=".92"/>`;break;
+    case "spiral-long": shape=`<path d="M50 50 Q61 36 61 50 Q61 70 42 70 Q23 70 23 47 Q23 24 49 24 Q75 24 75 51 Q75 78 47 80" fill="none" stroke="${w}" stroke-width="4.2" stroke-linecap="round" opacity=".9"/>`;break;
+    case "diamond": shape=`<polygon points="50,18 80,50 50,82 20,50" fill="${w}" opacity=".92"/><polygon points="50,32 65,50 50,68 35,50" fill="${bg}" opacity=".4"/>`;break;
+    case "fragment": shape=`<polygon points="24,26 47,30 43,49 21,46" fill="${w}" opacity=".62"/><polygon points="56,40 75,36 72,62 53,59" fill="${w}" opacity=".48"/><polygon points="28,57 48,53 44,79 25,76" fill="${w}" opacity=".4"/>`;break;
+    case "rectangle": shape=`<rect x="20" y="46" width="60" height="10" rx="4" fill="${shade(color,-0.45)}" opacity=".85"/><rect x="30" y="26" width="40" height="6" rx="3" fill="${shade(color,-0.3)}" opacity=".6"/><rect x="34" y="68" width="32" height="4.5" rx="2.5" fill="${shade(color,-0.25)}" opacity=".5"/>`;break;
+    case "wave": shape=`<path d="M14 50 Q26 33 38 50 Q50 67 62 50 Q74 33 86 47" fill="none" stroke="${w}" stroke-width="5" stroke-linecap="round" opacity=".92"/><path d="M14 68 Q26 51 38 68 Q50 85 62 68 Q74 51 86 65" fill="none" stroke="${w}" stroke-width="3" stroke-linecap="round" opacity=".52"/>`;break;
+    default: shape=`<circle cx="50" cy="50" r="28" fill="${w}" opacity="${op}"/>`;
+  }
+  const stroke = ` stroke="${light?shade(color,-0.16):'rgba(255,255,255,.10)'}" stroke-width="1"`;
+  const defs=`<defs><radialGradient id="${uid}" cx="34%" cy="24%" r="95%"><stop offset="0" stop-color="${shade(color,0.24)}"/><stop offset="52%" stop-color="${color}"/><stop offset="100%" stop-color="${shade(color,-0.34)}"/></radialGradient></defs>`;
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${defs}<rect x="2" y="2" width="96" height="96" rx="18" fill="url(#${uid})"${stroke}/>${shape}</svg>`;
+}
+
+/* ============ RENDU ============ */
+function setText(id,t){const e=document.getElementById(id);if(e)e.textContent=t;}
+function setHTML(id,h){const e=document.getElementById(id);if(e)e.innerHTML=h;}
+
+function applyStrings(){
+  const s=S(); document.documentElement.lang=lang;
+  setText("t-kicker",s.kicker); setHTML("t-title",s.title); setHTML("t-lede",s.lede);
+  setText("t-legintro",s.legintro); setText("t-emp",s.emp); setText("t-ns",s.ns); setText("t-des",s.des); setText("t-legend-end",s.legendEnd);
+  setText("nav-atlas",s.navAtlas); setText("nav-couleurs",s.navColors); setText("nav-formes",s.navForms); setText("nav-textures",s.navTextures); setText("nav-lecture",s.navLecture); setText("nav-test",s.navTest);
+  setText("t-atlas-title",s.atlasTitle); setHTML("t-atlas-sub",s.atlasSub);
+  setText("t-lecture-title",s.lectureTitle); setHTML("t-lecture-sub",s.lectureSub);
+  setText("t-test-title",s.testTitle); setHTML("t-test-sub",s.testSub); setHTML("t-test-disc",s.testDisc);
+  setText("startTest",s.startTest); setText("replayTest",s.replay); setText("exportTest",s.exportBtn);
+  setText("t-res-label",s.resultLabel); setHTML("t-footer",s.footer);
+  document.getElementById("langToggle").textContent=s.langLabel;
+  document.getElementById("themeToggle").textContent= theme==="light"? s.themeLabelDark : s.themeLabelLight;
+  document.getElementById("soundToggle").textContent= soundOn? s.soundOn : s.soundOff;
+  document.getElementById("playBtn").textContent= playing? s.pause : s.play;
+  setHTML("statusKey", s.statKey.map(([k,lab,desc])=>`<span><span class="statdot" style="background:${STAT_COLOR[k]}"></span><b>${lab}</b> — ${desc}</span>`).join(""));
+}
+
+function famCard(f){
+  const t=FAM_T[lang][f.id];
+  const el=document.createElement("div"); el.className="fam"; el.tabIndex=0;
+  el.innerHTML=`<div class="ic">${renderIcon(f.form,f.color,f.light)}</div>
+    <span class="fnum">${f.num}</span>
+    <div class="fname" style="color:${readable(f.color)}">${t.name}</div>
+    <div class="fstat"><span class="statdot" style="background:${STAT_COLOR[f.statut]}"></span>${STAT_LABEL[lang][f.statut]}</div>`;
+  el.onclick=()=>openDrawer(f); el.onkeydown=e=>{if(e.key==="Enter")openDrawer(f);};
+  return el;
+}
+function renderAtlas(){
+  const grid=document.getElementById("famGrid"); grid.innerHTML=""; grid.className="grid";
+  FAMILIES.forEach(f=>grid.appendChild(famCard(f)));
+}
+
+/* ---- ENTRER PAR LA COULEUR : lentille inverse couleur → familles + cross-modalités ---- */
+function hsv2rgb(h,s,v){h=((h%360)+360)%360/60;const c=v*s,x=c*(1-Math.abs(h%2-1)),m=v-c;let r=0,g=0,b=0;
+  if(h<1){r=c;g=x;}else if(h<2){r=x;g=c;}else if(h<3){g=c;b=x;}else if(h<4){g=x;b=c;}else if(h<5){r=x;b=c;}else{r=c;b=x;}
+  return [Math.round((r+m)*255),Math.round((g+m)*255),Math.round((b+m)*255)];}
+function rgb2hex(r,g,b){return "#"+[r,g,b].map(x=>Math.max(0,Math.min(255,x)).toString(16).padStart(2,"0")).join("");}
+function hex2rgb(h){const n=parseInt(h.slice(1),16);return [(n>>16)&255,(n>>8)&255,n&255];}
+function rgb2hsv(rgb){let[r,g,b]=rgb.map(x=>x/255);const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360;}return[h,mx?d/mx:0,mx];}
+let colH=276,colS=0.55,colV=0.78, colorBound=false;
+function colorTaste(h,s,v){
+  if(v>0.85&&s<0.15)return{key:"sale",status:"emp"};
+  if(s<0.12)return{key:"neutre",status:"none"};
+  if(h>=345||h<25)return{key:"sucre",status:"emp"};
+  if(h>=25&&h<45)return v<0.55?{key:"amer",status:"emp"}:{key:"orange",status:"des"};
+  if(h>=45&&h<160)return{key:"acide",status:"emp"};
+  return{key:"none",status:"none"};
+}
+function nearestFamilies(rgb,n){
+  return FAMILIES.map(f=>{const c=hex2rgb(f.color);return{f,d:Math.hypot(rgb[0]-c[0],rgb[1]-c[1],rgb[2]-c[2])};})
+    .sort((a,b)=>a.d-b.d).slice(0,n).map(o=>o.f);
+}
+function updateColorAssoc(){
+  const rgb=hsv2rgb(colH,colS,colV), hex=rgb2hex(rgb[0],rgb[1],rgb[2]), s=S();
+  document.getElementById("svBox").style.background=`linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,${rgb2hex(...hsv2rgb(colH,1,1))})`;
+  const k=document.getElementById("svKnob"); k.style.left=(colS*100)+"%"; k.style.top=((1-colV)*100)+"%"; k.style.background=hex;
+  document.getElementById("hueKnob").style.left=(colH/360*100)+"%";
+  document.getElementById("colSwatch").style.background=hex;
+  document.getElementById("colHex").textContent=hex.toUpperCase();
+  document.getElementById("colInput").value=hex;
+  const t=colorTaste(colH,colS,colV);
+  const badge = t.status==="emp"?`<span class="tag emp">${s.robustLab}</span>`:(t.status==="des"?`<span class="tag des">${s.designLab}</span>`:"");
+  const fams=nearestFamilies(rgb,3), top=fams[0], tt=FAM_T[lang][top.id], d=s.crossKeys;
+  const famsHTML=fams.map(f=>`<div class="colfam" data-fam="${f.id}"><div class="cfic">${renderIcon(f.form,f.color,f.light)}</div><span class="cfname" style="color:${readable(f.color)}">${FAM_T[lang][f.id].name}</span><span class="cfd">${STAT_LABEL[lang][f.statut]}</span></div>`).join("");
+  const cross=[[d.forme,`<span style="display:inline-block;width:22px;height:22px;border-radius:5px;vertical-align:middle;margin-right:7px">${renderIcon(top.form,top.color,top.light)}</span>${tt.vis}`],[d.son,tt.son],[d.texture,tt.tac],[d.gout,tt.gus],[d.ex,tt.ex.join(" · ")]];
+  document.getElementById("colPanel").innerHTML=
+    `<div class="crow"><div class="clab">${s.colGoutLab}</div><div class="ctaste serif">${s.tastes[t.key]} ${badge}</div></div>`+
+    `<div class="crow"><div class="clab">${s.colFamLab}</div><div class="colfams">${famsHTML}</div></div>`+
+    `<div class="crow"><div class="clab">${s.colCrossLab} — ${tt.name}</div><div class="crossbundle">${cross.map(([kk,vv])=>`<div class="ck">${kk}</div><div>${vv}</div>`).join("")}</div></div>`;
+  document.querySelectorAll("#colPanel .colfam").forEach(el=>el.onclick=()=>openDrawer(FAM[el.dataset.fam]));
+}
+function renderColorView(){
+  setText("t-col-title",S().colTitle); setHTML("t-col-sub",S().colSub);
+  if(!colorBound){
+    colorBound=true;
+    const sv=document.getElementById("svBox"), hb=document.getElementById("hueBar");
+    const svMove=e=>{const r=sv.getBoundingClientRect();colS=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));colV=1-Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));updateColorAssoc();};
+    const hbMove=e=>{const r=hb.getBoundingClientRect();colH=Math.max(0,Math.min(360,(e.clientX-r.left)/r.width*360));updateColorAssoc();};
+    const drag=(el,mv)=>{el.addEventListener("pointerdown",e=>{e.preventDefault();mv(e);const up=()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up);};window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up);});};
+    drag(sv,svMove); drag(hb,hbMove);
+    document.getElementById("colInput").addEventListener("input",e=>{const hsv=rgb2hsv(hex2rgb(e.target.value));colH=hsv[0];colS=hsv[1];colV=hsv[2];updateColorAssoc();});
+  }
+  updateColorAssoc();
+}
+
+const drawer=document.getElementById("drawer"), drawerBg=document.getElementById("drawerBg");
+let drawerFam=null;
+function openDrawer(f){
+  drawerFam=f; const t=FAM_T[lang][f.id], d=S().dims;
+  setHTML("dIc",renderIcon(f.form,f.color,f.light));
+  const nameEl=document.getElementById("dName"); nameEl.textContent=t.name; nameEl.style.color=readable(f.color);
+  setHTML("dStat",`<span class="statdot" style="background:${STAT_COLOR[f.statut]}"></span>${S().statPrefix}${STAT_LABEL[lang][f.statut]}`);
+  setText("dNote",t.note);
+  const rows=[["olf",t.olf],["gus",t.gus],["vis",t.vis],["son",t.son],["tac",t.tac],["tmp",t.tmp],["mem",t.mem]];
+  let html=rows.map(([k,v])=>`<div class="dim"><div class="k">${d[k]}</div><div class="v">${v}</div></div>`).join("");
+  html+=`<div class="dim"><div class="k">${d.ex}</div><div class="v"><div class="chips">${t.ex.map(e=>`<span class="chip">${e}</span>`).join("")}</div></div></div>`;
+  if(t.signal) html+=`<div class="dim"><div class="k">${d.signal}</div><div class="v">${t.signal}</div></div>`;
+  if(f.opp) html+=`<div class="dim"><div class="k">${d.opp}</div><div class="v"><a href="#" data-fam="${f.opp}" class="oppLink" style="color:${readable(FAM[f.opp].color)};text-decoration:none;border-bottom:1px dotted">${FAM_T[lang][f.opp].name}</a></div></div>`;
+  setHTML("dDims",html);
+  document.querySelectorAll(".oppLink").forEach(a=>a.onclick=e=>{e.preventDefault();openDrawer(FAM[a.dataset.fam]);});
+  drawer.classList.add("open"); drawerBg.classList.add("open");
+}
+function closeDrawer(){drawer.classList.remove("open");drawerBg.classList.remove("open");drawerFam=null;}
+document.getElementById("drawerClose").onclick=closeDrawer;
+drawerBg.onclick=closeDrawer;
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDrawer();});
+
+function renderProfileCards(){
+  const pc=document.getElementById("profCards"); pc.innerHTML="";
+  PROFILES.forEach(p=>{
+    const c=document.createElement("div"); c.className="pcard";
+    c.innerHTML=`<div class="picons">${p.seq.map(id=>`<div class="mini">${renderIcon(FAM[id].form,FAM[id].color,FAM[id].light)}</div>`).join('<span class="sep">›</span>')}</div>
+      <div class="pname serif">${tr(p.name)}</div><div class="pmode">${tr(p.mode)}</div>`;
+    c.onclick=()=>selectProfile(p,c);
+    pc.appendChild(c);
+  });
+}
+
+/* ============ SON — timbres distincts par famille ============ */
+let audioCtx=null, master=null, soundOn=false, noiseBuf=null;
+const SOUND={
+  electrique:{f:880,type:"sawtooth",a:.005,char:"buzz"}, brulant:{f:300,type:"square",a:.004,char:"noisy"},
+  maillard:{f:160,type:"triangle",a:.05,char:"bell"}, doux:{f:262,type:"sine",a:.3,char:"soft"},
+  floral:{f:740,type:"sine",a:.08,char:"bell"}, terreux:{f:78,type:"sine",a:.25,char:"drone"},
+  fermente:{f:330,type:"triangle",a:.04,char:"tremolo"}, fruite:{f:560,type:"triangle",a:.03,char:"bright"},
+  animal:{f:55,type:"sine",a:.4,char:"drone"}, boise:{f:196,type:"sawtooth",a:.18,char:"detuned"},
+  frais:{f:1245,type:"sine",a:.005,char:"bell"}, fume:{f:120,type:"sawtooth",a:.08,char:"noisy"},
+  epice:{f:233,type:"triangle",a:.1,char:"detuned"}, aldehydique:{f:1480,type:"sine",a:.04,char:"pure"},
+  marin:{f:150,type:"sine",a:.3,char:"tremolo"}, resineux:{f:220,type:"triangle",a:.16,char:"drone"},
+  umami:{f:110,type:"sine",a:.26,char:"drone"}, lactique:{f:300,type:"sine",a:.2,char:"soft"}
+};
+function ensureAudio(){
+  if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+    audioCtx=new AC(); master=audioCtx.createGain(); master.gain.value=0.8; master.connect(audioCtx.destination);
+    const len=audioCtx.sampleRate*1.5; noiseBuf=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
+    const dd=noiseBuf.getChannelData(0); for(let i=0;i<len;i++)dd[i]=Math.random()*2-1;
+  }
+  if(audioCtx.state==="suspended")audioCtx.resume();
+  return true;
+}
+function blip(){
+  if(!ensureAudio())return; const now=audioCtx.currentTime, o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.type="sine"; o.frequency.setValueAtTime(523,now); o.frequency.exponentialRampToValueAtTime(784,now+0.16);
+  g.gain.setValueAtTime(0.0001,now); g.gain.exponentialRampToValueAtTime(0.22,now+0.02); g.gain.exponentialRampToValueAtTime(0.0001,now+0.34);
+  o.connect(g); g.connect(master); o.start(now); o.stop(now+0.4);
+}
+function playTone(famId,dur){
+  if(!soundOn||!ensureAudio())return; const s=SOUND[famId]; if(!s)return;
+  const now=audioCtx.currentTime, peak=0.26, a=Math.max(0.012,s.a), rel=Math.max(dur,a+0.5);
+  const g=audioCtx.createGain(), filt=audioCtx.createBiquadFilter();
+  filt.type="lowpass"; filt.frequency.value=Math.min(s.f*6,11000); filt.Q.value=(s.char==="buzz"||s.char==="bright")?4:0.7;
+  g.connect(master); filt.connect(g);
+  g.gain.setValueAtTime(0.0001,now);
+  if(s.char==="bell"){ // cloche : attaque vive + déclin
+    g.gain.exponentialRampToValueAtTime(peak,now+0.01); g.gain.exponentialRampToValueAtTime(0.0001,now+rel*0.9);
+  } else {
+    g.gain.exponentialRampToValueAtTime(peak,now+a); g.gain.exponentialRampToValueAtTime(0.0001,now+rel);
+  }
+  // oscillateur principal
+  const o=audioCtx.createOscillator(); o.type=s.type; o.frequency.value=s.f; o.connect(filt); o.start(now); o.stop(now+rel+0.06);
+  // 2e oscillateur désaccordé (corps chaud)
+  if(s.char==="detuned"||s.char==="drone"){const o2=audioCtx.createOscillator();o2.type=s.type;o2.frequency.value=s.f;o2.detune.value=s.char==="drone"?-12:9;o2.connect(filt);o2.start(now);o2.stop(now+rel+0.06);}
+  // tremolo (effervescent / vague)
+  if(s.char==="tremolo"){const lfo=audioCtx.createOscillator(),lg=audioCtx.createGain();lfo.frequency.value=famId==="fermente"?9:3;lg.gain.value=0.5;lfo.connect(lg);lg.connect(g.gain);lfo.start(now);lfo.stop(now+rel+0.06);}
+  // soft : léger vibrato de hauteur
+  if(s.char==="soft"){const vib=audioCtx.createOscillator(),vg=audioCtx.createGain();vib.frequency.value=5;vg.gain.value=4;vib.connect(vg);vg.connect(o.frequency);vib.start(now);vib.stop(now+rel+0.06);}
+  // bruit (fumé / brûlant) : souffle filtré
+  if(s.char==="noisy"){const nsrc=audioCtx.createBufferSource();nsrc.buffer=noiseBuf;const nf=audioCtx.createBiquadFilter();nf.type="bandpass";nf.frequency.value=famId==="fume"?700:1800;nf.Q.value=0.8;const ng=audioCtx.createGain();ng.gain.setValueAtTime(peak*0.7,now);ng.gain.exponentialRampToValueAtTime(0.0001,now+Math.min(rel,famId==="brulant"?0.4:1.2));nsrc.connect(nf);nf.connect(ng);ng.connect(master);nsrc.start(now);nsrc.stop(now+rel+0.06);}
+}
+document.getElementById("soundToggle").onclick=()=>{
+  soundOn=!soundOn; document.getElementById("soundToggle").textContent= soundOn?S().soundOn:S().soundOff;
+  if(soundOn)blip();
+};
+
+/* ---- helpers partagés (puce famille + bundle cross-modal) ---- */
+function famChipHTML(f){return `<div class="colfam" data-fam="${f.id}"><div class="cfic">${renderIcon(f.form,f.color,f.light)}</div><span class="cfname" style="color:${readable(f.color)}">${FAM_T[lang][f.id].name}</span><span class="cfd">${STAT_LABEL[lang][f.statut]}</span></div>`;}
+function crossBundleHTML(top){const tt=FAM_T[lang][top.id], d=S().crossKeys;
+  const cross=[[d.forme,`<span style="display:inline-block;width:22px;height:22px;border-radius:5px;vertical-align:middle;margin-right:7px">${renderIcon(top.form,top.color,top.light)}</span>${tt.vis}`],[d.son,tt.son],[d.texture,tt.tac],[d.gout,tt.gus],[d.ex,tt.ex.join(" · ")]];
+  return `<div class="crossbundle">${cross.map(([k,v])=>`<div class="ck">${k}</div><div>${v}</div>`).join("")}</div>`;}
+function bindFamChips(root){root.querySelectorAll(".colfam").forEach(el=>el.onclick=()=>openDrawer(FAM[el.dataset.fam]));}
+
+/* ---- ENTRER PAR LA FORME (lentille inverse : forme → familles + cross-modalités) ---- */
+const FORMS=[
+  {form:"triangle",fams:["electrique","brulant","epice"],status:"emp"},
+  {form:"circle",fams:["doux","umami","lactique"],status:"emp"},
+  {form:"diamond",fams:["frais"],status:"des"},
+  {form:"drop",fams:["fruite"],status:"des"},
+  {form:"spiral",fams:["boise","resineux"],status:"des"},
+  {form:"bubble",fams:["fermente"],status:"des"},
+  {form:"wave",fams:["marin"],status:"des"},
+  {form:"organic",fams:["terreux","animal"],status:"des"},
+  {form:"eclat",fams:["maillard"],status:"des"},
+  {form:"rectangle",fams:["aldehydique"],status:"des"},
+  {form:"flower",fams:["floral"],status:"des"},
+  {form:"fragment",fams:["fume"],status:"des"},
+];
+const NEUTRAL="#7b7b84";
+let curForm=0;
+function renderFormView(){
+  const s=S(); setText("t-form-title",s.formTitle); setHTML("t-form-sub",s.formSub);
+  const gal=document.getElementById("formGal"); gal.innerHTML="";
+  FORMS.forEach((fo,i)=>{const el=document.createElement("div");el.className="formcell"+(i===curForm?" sel":"");
+    el.innerHTML=`<div class="fgic">${renderIcon(fo.form,NEUTRAL,false)}</div><div class="fgname">${s.formNames[fo.form]}</div>`;
+    el.onclick=()=>{curForm=i;renderFormView();};gal.appendChild(el);});
+  const fo=FORMS[curForm], fams=fo.fams.map(id=>FAM[id]);
+  const badge = fo.status==="emp"?`<span class="tag emp">Bouba/Kiki ✓emp</span>`:`<span class="tag des">◆des</span>`;
+  document.getElementById("formPanel").innerHTML=
+    `<div class="crow"><div class="clab">${s.formMeaningLab}</div><div class="ctaste serif" style="font-size:18px">${s.formMeanings[fo.form]} ${badge}</div></div>`+
+    `<div class="crow"><div class="clab">${s.formFamLab}</div><div class="colfams">${fams.map(famChipHTML).join("")}</div></div>`+
+    `<div class="crow"><div class="clab">${s.colCrossLab} — ${FAM_T[lang][fams[0].id].name}</div>${crossBundleHTML(fams[0])}</div>`;
+  bindFamChips(document.getElementById("formPanel"));
+}
+
+/* ---- ENTRER PAR LA TEXTURE ---- */
+const TEX_ORDER=["cremeux","frais","brulant","sec","aerien","juteux","charnel"];
+let curTex=0;
+function renderTextureView(){
+  const s=S(); setText("t-tex-title",s.texTitle); setHTML("t-tex-sub",s.texSub);
+  const list=document.getElementById("texList"); list.innerHTML="";
+  TEX_ORDER.forEach((tk,i)=>{const el=document.createElement("button");el.className="texchip"+(i===curTex?" sel":"");
+    el.textContent=s.axisLabels.texture[tk];el.onclick=()=>{curTex=i;renderTextureView();};list.appendChild(el);});
+  const tk=TEX_ORDER[curTex], fams=FAMILIES.filter(f=>f.tg===tk);
+  document.getElementById("texPanel").innerHTML=
+    `<div class="crow"><div class="clab">${s.texDescLab}</div><div class="ctaste serif" style="font-size:18px">${s.axisLabels.texture[tk]} <span style="color:var(--ink2);font-size:14px">— ${s.textureDesc[tk]}</span></div></div>`+
+    `<div class="crow"><div class="clab">${s.texFamLab}</div><div class="colfams">${fams.map(famChipHTML).join("")}</div></div>`+
+    (fams[0]?`<div class="crow"><div class="clab">${s.colCrossLab} — ${FAM_T[lang][fams[0].id].name}</div>${crossBundleHTML(fams[0])}</div>`:"");
+  bindFamChips(document.getElementById("texPanel"));
+}
+
+/* ---- LECTURE : familles seules (matières premières) = lecture statique + son 1× ---- */
+let curFamRead=null;
+function renderFamilyReadings(){
+  const s=S();
+  setText("t-lec-fam",s.lecFamLab); setText("t-lec-prof",s.lecProfLab);
+  setText("t-lec-fam-sub",s.lecFamSub); setText("t-lec-prof-sub",s.lecProfSub);
+  const c=document.getElementById("famReadCards"); c.innerHTML="";
+  FAMILIES.forEach(f=>{const el=document.createElement("div");el.className="pcard";
+    el.innerHTML=`<div class="picons"><div class="mini">${renderIcon(f.form,f.color,f.light)}</div></div><div class="pname serif" style="color:${readable(f.color)}">${FAM_T[lang][f.id].name}</div><div class="pmode">${s.rawMaterial}</div>`;
+    el.onclick=()=>selectFamily(f, el);
+    c.appendChild(el);});
+  if(curFamRead){const idx=FAMILIES.findIndex(x=>x.id===curFamRead.id); if(idx>=0)selectFamily(FAMILIES[idx], c.children[idx], false);}
+}
+function selectFamily(f, card, play=true){
+  curFamRead=f; stopPlay(); curProfile=null;
+  document.getElementById("stage").classList.add("hidden");
+  document.querySelectorAll(".pcard").forEach(x=>x.classList.remove("sel")); if(card)card.classList.add("sel");
+  const t=FAM_T[lang][f.id], d=S().dims;
+  const rows=[["olf",t.olf],["gus",t.gus],["vis",t.vis],["son",t.son],["tac",t.tac],["tmp",t.tmp],["mem",t.mem]];
+  let dims=rows.map(([k,v])=>`<div class="dim"><div class="k">${d[k]}</div><div class="v">${v}</div></div>`).join("");
+  dims+=`<div class="dim"><div class="k">${d.ex}</div><div class="v"><div class="chips">${t.ex.map(e=>`<span class="chip">${e}</span>`).join("")}</div></div></div>`;
+  const fr=document.getElementById("famReader");
+  fr.innerHTML=
+    `<div class="frhead" style="background:radial-gradient(circle at 16% 0,${f.color}30,transparent 72%)">
+       <div class="fric">${renderIcon(f.form,f.color,f.light)}</div>
+       <div class="frtit"><div class="frname serif" style="color:${readable(f.color)}">${t.name}</div>
+         <div class="frstat"><span class="statdot" style="background:${STAT_COLOR[f.statut]}"></span>${S().statPrefix}${STAT_LABEL[lang][f.statut]}</div></div>
+       <button class="pbtn ghost" id="frReplay">🔊 ${S().replaySound}</button>
+     </div>
+     <div class="frnote">${t.note}</div>
+     <div class="frdims">${dims}</div>`;
+  fr.classList.remove("hidden");
+  document.getElementById("frReplay").onclick=()=>playTone(f.id,2.6);
+  if(play){ playTone(f.id,2.6); fr.scrollIntoView({behavior:"smooth",block:"nearest"}); }
+}
+
+/* ============ LECTEUR DE TRAJECTOIRE ============ */
+const stage=document.getElementById("stage"), stageCanvas=document.getElementById("stageCanvas"),
+      stageForm=document.getElementById("stageForm"), stageGhost=document.getElementById("stageGhost");
+let curProfile=null, curCard=null, playing=false, rafId=null, elapsed=0, lastIdx=-1, t0=0;
+const PHASE_MS=2600;
+function totalMs(){return curProfile.phases.length*PHASE_MS;}
+function selectProfile(p,card){
+  document.querySelectorAll(".pcard").forEach(x=>x.classList.remove("sel"));
+  card.classList.add("sel"); curProfile=p; curCard=card; elapsed=0; lastIdx=-1; stopPlay();
+  stage.classList.remove("hidden");
+  document.getElementById("modeChip").textContent=tr(p.mode);
+  const tl=document.getElementById("timeline"); tl.querySelectorAll(".seg").forEach(s=>s.remove());
+  for(let i=1;i<p.phases.length;i++){const sg=document.createElement("div");sg.className="seg";sg.style.left=(i/p.phases.length*100)+"%";tl.appendChild(sg);}
+  setHTML("tlMarks",p.phases.map(ph=>`<span>${tr(ph.t)}</span>`).join(""));
+  renderPhase(0,0); document.getElementById("tlFill").style.width="0%";
+}
+function renderPhase(idx,frac){
+  if(!curProfile)return;
+  idx=Math.max(0,Math.min(curProfile.phases.length-1,idx));
+  const ph=curProfile.phases[idx]; if(!ph)return; const f=FAM[ph.fam];
+  stageCanvas.style.background=`radial-gradient(circle at 50% 45%, ${f.color}3a, ${f.color}12 60%, var(--bg2) 100%)`;
+  stageForm.innerHTML=renderIcon(f.form,f.color,f.light);
+  const nxt=curProfile.phases[idx+1];
+  stageGhost.innerHTML = nxt?renderIcon(FAM[nxt.fam].form,FAM[nxt.fam].color,FAM[nxt.fam].light):"";
+  stageForm.style.transform=`scale(${1+0.12*Math.sin(frac*Math.PI)})`;
+  setText("phaseT",tr(ph.t));
+  const pf=document.getElementById("phaseFam"); pf.textContent=FAM_T[lang][f.id].name; pf.style.color=readable(f.color);
+  const mol=tr(ph.mol); setText("phaseMol", mol&&mol!=="—"?"— "+mol:"");
+  setText("phaseText",tr(ph.txt));
+}
+function updateUI(){
+  const tot=totalMs();
+  const idx=Math.max(0,Math.min(curProfile.phases.length-1,Math.floor(elapsed/PHASE_MS)));
+  const frac=(elapsed-idx*PHASE_MS)/PHASE_MS;
+  if(idx!==lastIdx){renderPhase(idx,frac);playTone(curProfile.phases[idx].fam,PHASE_MS/1000*0.95);lastIdx=idx;}
+  else renderPhase(idx,frac);
+  const fill=document.getElementById("tlFill");
+  fill.style.width=(elapsed/tot*100)+"%"; fill.style.background=readable(FAM[curProfile.phases[idx].fam].color);
+}
+function tick(ts){
+  if(!playing||!curProfile)return;
+  elapsed=Math.max(0,ts-t0); const tot=totalMs();
+  if(elapsed>=tot){elapsed=tot;updateUI();stopPlay();return;}
+  updateUI(); rafId=requestAnimationFrame(tick);
+}
+function startPlay(){
+  if(!curProfile)return;
+  if(rafId){cancelAnimationFrame(rafId);rafId=null;}
+  if(elapsed>=totalMs())elapsed=0;
+  playing=true; lastIdx=-1; t0=performance.now()-elapsed;
+  document.getElementById("playBtn").textContent=S().pause;
+  rafId=requestAnimationFrame(tick);
+}
+function stopPlay(){
+  playing=false; if(rafId){cancelAnimationFrame(rafId);rafId=null;}
+  const b=document.getElementById("playBtn"); if(b)b.textContent=S().play;
+}
+document.getElementById("playBtn").onclick=()=>{ if(!curProfile)return; playing?stopPlay():startPlay(); };
+document.getElementById("restartBtn").onclick=()=>{elapsed=0;lastIdx=-1;stopPlay();if(curProfile){renderPhase(0,0);document.getElementById("tlFill").style.width="0%";}};
+document.getElementById("timeline").onclick=e=>{
+  if(!curProfile)return; const r=e.currentTarget.getBoundingClientRect();
+  elapsed=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*totalMs();
+  lastIdx=-1; updateUI(); if(playing)t0=performance.now()-elapsed;
+};
+
+/* ============ TEST (ordre + propositions mélangés) ============ */
+let qIdx=0, score=0, answers=[], gameRounds=[], curOpts=[];
+function showGame(){document.getElementById("testIntro").classList.add("hidden");document.getElementById("testResult").classList.add("hidden");document.getElementById("testGame").classList.remove("hidden");}
+function startTestFn(){qIdx=0;score=0;answers=[];gameRounds=shuffle(ROUNDS);showGame();renderRound();}
+document.getElementById("startTest").onclick=startTestFn;
+document.getElementById("replayTest").onclick=startTestFn;
+function renderRound(){
+  const r=gameRounds[qIdx], s=S();
+  setText("qcount",s.partitionN(qIdx+1,gameRounds.length)); setText("qscore",s.score(score));
+  const sep = r.mode==="⊗"?"⊗":(r.mode==="↔→"?"↔":(r.mode==="⊕"?"⊕":"›"));
+  setHTML("qpartition", r.seq.map(id=>`<div class="pic">${renderIcon(FAM[id].form,FAM[id].color,FAM[id].light)}</div>`).join(`<span class="arrow">${sep}</span>`));
+  setText("qcues",tr(r.cue));
+  curOpts=shuffle(tr(r.opts).map((text,idx)=>({text,correct:idx===r.answer})));
+  const opts=document.getElementById("qoptions"); opts.innerHTML="";
+  curOpts.forEach((o,i)=>{const b=document.createElement("button");b.className="opt";b.textContent=o.text;b.onclick=()=>answer(i);opts.appendChild(b);});
+  document.getElementById("qfeedback").classList.remove("show");
+  document.getElementById("nextBtn").classList.add("hidden");
+}
+function answer(i){
+  const r=gameRounds[qIdx], s=S();
+  const correctText=curOpts.find(o=>o.correct).text;
+  document.querySelectorAll("#qoptions .opt").forEach((b,j)=>{b.disabled=true;if(curOpts[j].correct)b.classList.add("correct");if(j===i&&!curOpts[i].correct)b.classList.add("wrong");});
+  const ok=curOpts[i].correct; if(ok)score++;
+  answers.push({partition:r.seq.join("→"),chosen:curOpts[i].text,correct:correctText,ok});
+  const fb=document.getElementById("qfeedback"); fb.innerHTML=(ok?s.correct:s.wrong(correctText))+tr(r.why); fb.classList.add("show");
+  setText("qscore",s.score(score));
+  const nb=document.getElementById("nextBtn"); nb.classList.remove("hidden");
+  nb.textContent= qIdx<gameRounds.length-1? s.next : s.seeResult;
+}
+document.getElementById("nextBtn").onclick=()=>{ if(qIdx<gameRounds.length-1){qIdx++;renderRound();} else showResult(); };
+function showResult(){
+  const s=S(); document.getElementById("testGame").classList.add("hidden"); document.getElementById("testResult").classList.remove("hidden");
+  const pct=Math.round(score/gameRounds.length*100); setText("resScore",s.res(score,gameRounds.length));
+  let v,n; if(pct>=70){v=s.vGood;n=s.nGood;}else if(pct>50){v=s.vMid;n=s.nMid;}else{v=s.vBad;n=s.nBad;}
+  setText("resVerdict",v); setText("resNote",n);
+}
+document.getElementById("exportTest").onclick=()=>{
+  const data={prototype:"lexique-experience v0.2",lang,rounds:gameRounds.length,score,pct:Math.round(score/gameRounds.length*100),answers};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="test-lisibilite-grammaire.json"; a.click();
+};
+
+/* ============ NAV + TOGGLES + INIT ============ */
+document.querySelectorAll("nav button[data-view]").forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll("nav button[data-view]").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    document.querySelectorAll("section.view").forEach(s=>s.classList.remove("active"));
+    document.getElementById("view-"+b.dataset.view).classList.add("active");
+    stopPlay();
+  };
+});
+function applyTheme(){document.documentElement.dataset.theme=theme;localStorage.setItem("lx_theme",theme);}
+document.getElementById("themeToggle").onclick=()=>{
+  theme=theme==="light"?"dark":"light"; applyTheme();
+  renderAtlas(); renderColorView(); renderFormView(); renderTextureView(); renderFamilyReadings(); renderProfileCards(); applyStrings();
+  if(drawerFam)openDrawer(drawerFam);
+  if(curProfile)renderPhase(Math.min(curProfile.phases.length-1,Math.floor(elapsed/PHASE_MS)),0);
+};
+document.getElementById("langToggle").onclick=()=>{
+  lang=lang==="fr"?"en":"fr"; localStorage.setItem("lx_lang",lang);
+  applyStrings(); renderAtlas(); renderColorView(); renderFormView(); renderTextureView(); renderFamilyReadings(); renderProfileCards();
+  if(drawerFam)openDrawer(drawerFam);
+  if(curProfile&&curCard){const wasPlaying=playing;stopPlay();selectProfile(curProfile,curCard);if(wasPlaying)startPlay();}
+  if(!document.getElementById("testGame").classList.contains("hidden"))startTestFn();
+  else if(!document.getElementById("testResult").classList.contains("hidden")){document.getElementById("testResult").classList.add("hidden");document.getElementById("testIntro").classList.remove("hidden");}
+};
+
+applyTheme(); applyStrings(); renderAtlas(); renderColorView(); renderFormView(); renderTextureView(); renderFamilyReadings(); renderProfileCards();
+</script>
+</body>
+</html>
