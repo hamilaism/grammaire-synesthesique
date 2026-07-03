@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Labo sonore — batches par famille</title>
+<script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/nbrosowsky/tonejs-instruments/Tonejs-Instruments.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
+<style>
+  :root{--bg:#0e0e11;--panel:#17171c;--panel2:#20202a;--line:#2c2c34;--ink:#efece5;--ink2:#a8a49a;--ink3:#79756c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;line-height:1.5}
+  .wrap{max-width:960px;margin:0 auto;padding:32px 22px 80px}
+  h1{font-family:"Iowan Old Style",Palatino,Georgia,serif;font-weight:500;font-size:29px;margin:0 0 6px}
+  .lead{color:var(--ink2);font-size:14px;max-width:720px;margin:0 0 18px}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+  .pill{font:inherit;font-size:13px;font-weight:600;color:var(--ink2);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;transition:.15s}
+  .pill:hover{color:var(--ink);border-color:var(--ink3)}
+  .pill.active{color:var(--ink);background:var(--panel2);border-color:var(--ink2)}
+  .pill.soon{opacity:.45;cursor:default}
+  .posture{color:var(--ink2);font-size:13px;background:var(--panel);border:1px solid var(--line);border-left:3px solid #7b7bde;border-radius:8px;padding:12px 14px;margin:0 0 20px;line-height:1.55}
+  .posture b{color:var(--ink)}
+  .bar{display:flex;gap:10px;align-items:center;margin:0 0 18px;flex-wrap:wrap}
+  .btn{font:inherit;font-size:13.5px;font-weight:600;color:var(--bg);background:var(--ink);border:none;border-radius:999px;padding:8px 16px;cursor:pointer}
+  .hint{color:var(--ink3);font-size:12px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:720px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:460px){.grid{grid-template-columns:1fr}}
+  .card{position:relative;border:1px solid var(--line);border-radius:14px;padding:14px 15px;background:var(--panel);overflow:hidden}
+  .card.clk{cursor:pointer;transition:transform .12s}
+  .card.clk:hover{transform:translateY(-2px)}
+  .glow{position:absolute;inset:0;opacity:0;transition:opacity .12s;pointer-events:none}
+  .card.play .glow{opacity:.24}
+  .top{display:flex;align-items:center;gap:11px;position:relative}
+  .chip{width:32px;height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.12);flex:none}
+  .name{font-weight:700;font-size:14px}
+  .desc{color:var(--ink3);font-size:11.5px;margin-top:7px;position:relative;min-height:15px}
+  footer{color:var(--ink3);font-size:12px;margin-top:28px;border-top:1px solid var(--line);padding-top:16px;line-height:1.7}
+  footer b{color:var(--ink2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Labo sonore — batches</h1>
+  <p class="lead">Chaque <b>batch</b> = une posture de design. On garde tout, on compare. Objectif : des sons <b>ultra-distincts</b>, courts, timbrés (un instrument différent par famille).</p>
+  <div class="pills" id="pills"></div>
+  <div class="posture" id="posture"></div>
+  <div class="bar" id="bar"></div>
+  <div class="grid" id="grid"></div>
+  <footer>
+    Banc d'essai de design sonore — synthèse temps réel + instruments (samples CDN) + sons IA hébergés. <a href="feedback-son.html">→ Donner un avis (test à l'aveugle)</a>
+  </footer>
+</div>
+<script>
+const FAMS = [
+ ["electrique","Électrique","#8DBE00"],["brulant","Brûlant","#D42B0A"],["maillard","Maillard","#B87000"],
+ ["doux","Doux-enveloppant","#E8789A"],["floral","Floral-éthéré","#7B52C0"],["terreux","Terreux-profond","#2E5218"],
+ ["fermente","Fermenté-vivant","#7A9400"],["fruite","Fruité-juteux","#E85A00"],["animal","Animal-musc","#7A6855"],
+ ["boise","Boisé-ambré","#C06800"],["frais","Frais-cristallin","#3A8EC8"],["fume","Fumé-sombre","#3A3A3A"],
+ ["epice","Épicé-chaud","#9C3010"],["aldehydique","Aldéhydique-propre","#D8D8D8"],["marin","Marin-iodé","#4E7EA8"],
+ ["resineux","Résineux-balsamique","#336328"],["umami","Umami-profond","#6A3010"],["lactique","Lactique-crémeux","#E2CFAE"],
+];
+function P(builder,disposeMs){const nodes=[];const reg=x=>{nodes.push(x);return x};try{builder(reg,Tone.now());}catch(e){console.warn(e);}setTimeout(()=>nodes.forEach(n=>{try{n.dispose()}catch(_){}}),disposeMs);}
+function fv(room,damp,wet){const r=new Tone.Freeverb(room,damp);r.wet.value=wet;r.toDestination();return r;}
+
+/* ===== Batch : Synthés v1 ===== */
+const DESC_V1={electrique:"pizz aigu + disto + passe-haut",brulant:"membrane + disto + souffle",maillard:"FM chaud + crépitements",doux:"pad AM doux",floral:"clochettes arpégées + réverbe",terreux:"drone FM grave",fermente:"blips + fizz",fruite:"pincé brillant + chorus",animal:"sub sinus + trémolo",boise:"AM chaud médium",frais:"cloche métal aiguë sèche",fume:"bruit brun + disto",epice:"FM grave anche",aldehydique:"sinus aigu + éclat métal",marin:"nappe + vague filtrée",resineux:"AM médium + chorus",umami:"accord FM grave",lactique:"pad Duo crémeux"};
+const PATCH_V1 = {
+ electrique:()=>P((reg,t)=>{const rev=reg(fv(0.2,5000,0.12));const hp=reg(new Tone.Filter(1400,"highpass")).connect(rev);const dist=reg(new Tone.Distortion(0.3)).connect(hp);const s=reg(new Tone.PluckSynth({attackNoise:3,dampening:5200,resonance:0.93})).connect(dist);["E6","B5","E6","A5"].forEach((n,i)=>s.triggerAttackRelease(n,0.2,t+i*0.13));},2600),
+ brulant:()=>P((reg,t)=>{const dist=reg(new Tone.Distortion(0.9)).toDestination();const lp=reg(new Tone.Filter(1600,"lowpass")).connect(dist);const mem=reg(new Tone.MembraneSynth({octaves:6,pitchDecay:0.09})).connect(lp);const ns=reg(new Tone.NoiseSynth({noise:{type:"white"},envelope:{attack:0.004,decay:0.4,sustain:0}})).connect(lp);mem.triggerAttackRelease("C2",0.45,t);ns.triggerAttackRelease(0.4,t+0.015);},2200),
+ maillard:()=>P((reg,t)=>{const rev=reg(fv(0.5,3000,0.18));const fm=reg(new Tone.FMSynth({harmonicity:1.3,modulationIndex:3,envelope:{attack:0.03,decay:0.4,sustain:0.5,release:1}})).connect(rev);const nf=reg(new Tone.Filter(3200,"bandpass")).connect(rev);const ns=reg(new Tone.NoiseSynth({noise:{type:"pink"},envelope:{attack:0.005,decay:0.04,sustain:0}})).connect(nf);fm.triggerAttackRelease("C4",1.7,t);for(let i=0;i<12;i++)ns.triggerAttackRelease(0.03,t+0.1+Math.random()*1.5);},3000),
+ doux:()=>P((reg,t)=>{const rev=reg(fv(0.75,4200,0.35));const am=reg(new Tone.AMSynth({harmonicity:1.5,envelope:{attack:0.5,decay:0.4,sustain:0.7,release:1.6}})).connect(rev);am.triggerAttackRelease("A3",2.1,t);},3600),
+ floral:()=>P((reg,t)=>{const rev=reg(fv(0.85,5000,0.5));const s=reg(new Tone.FMSynth({harmonicity:3.01,modulationIndex:8,oscillator:{type:"sine"},envelope:{attack:0.005,decay:1.2,sustain:0,release:1.2}})).connect(rev);["A5","C6","E6","A6"].forEach((n,i)=>s.triggerAttackRelease(n,0.9,t+i*0.16));},3400),
+ terreux:()=>P((reg,t)=>{const lp=reg(new Tone.Filter({frequency:180,type:"lowpass",Q:6})).toDestination();const fm=reg(new Tone.FMSynth({harmonicity:0.5,modulationIndex:5,envelope:{attack:0.4,decay:0.5,sustain:0.9,release:1.2}})).connect(lp);fm.triggerAttackRelease("C2",2.2,t);},3400),
+ fermente:()=>P((reg,t)=>{const rev=reg(fv(0.4,4000,0.2));const s=reg(new Tone.PluckSynth({attackNoise:1,dampening:4000,resonance:0.85})).connect(rev);const nf=reg(new Tone.Filter(1200,"bandpass")).connect(rev);const ns=reg(new Tone.NoiseSynth({noise:{type:"pink"},envelope:{attack:0.01,decay:0.06,sustain:0}})).connect(nf);const notes=["C5","E5","G5","A4","D5","B4"];for(let i=0;i<9;i++)s.triggerAttackRelease(notes[i%6],0.15,t+Math.random()*2);for(let i=0;i<10;i++)ns.triggerAttackRelease(0.04,t+Math.random()*2);},3000),
+ fruite:()=>P((reg,t)=>{const ch=reg(new Tone.Chorus(4,2.5,0.4).start()).toDestination();const s=reg(new Tone.PluckSynth({attackNoise:2,dampening:4500,resonance:0.9})).connect(ch);["E5","A5","C6"].forEach((n,i)=>s.triggerAttackRelease(n,0.25,t+i*0.12));},2400),
+ animal:()=>P((reg,t)=>{const trem=reg(new Tone.Tremolo(3,0.55).start()).toDestination();const lp=reg(new Tone.Filter(220,"lowpass")).connect(trem);const s=reg(new Tone.Synth({oscillator:{type:"sine"},envelope:{attack:0.7,decay:0.3,sustain:0.9,release:1}})).connect(lp);s.triggerAttackRelease("A1",2.3,t);},3400),
+ boise:()=>P((reg,t)=>{const rev=reg(fv(0.7,3200,0.28));const am=reg(new Tone.AMSynth({harmonicity:2,envelope:{attack:0.15,decay:0.4,sustain:0.7,release:1.2}})).connect(rev);am.triggerAttackRelease("D3",2.0,t);},3200),
+ frais:()=>P((reg,t)=>{const m=reg(new Tone.MetalSynth({frequency:1400,envelope:{attack:0.001,decay:1.3,release:0.2},harmonicity:8,modulationIndex:20,resonance:7000,octaves:1.2})).toDestination();m.triggerAttackRelease("C6",1.1,t);},2600),
+ fume:()=>P((reg,t)=>{const lp=reg(new Tone.Filter(700,"lowpass")).toDestination();const dist=reg(new Tone.Distortion(0.6)).connect(lp);const ns=reg(new Tone.NoiseSynth({noise:{type:"brown"},envelope:{attack:0.2,decay:0.5,sustain:0.6,release:1}})).connect(dist);ns.triggerAttackRelease(2.2,t);},3400),
+ epice:()=>P((reg,t)=>{const dist=reg(new Tone.Distortion(0.18)).toDestination();const fm=reg(new Tone.FMSynth({harmonicity:2.5,modulationIndex:6,envelope:{attack:0.05,decay:0.4,sustain:0.6,release:1}})).connect(dist);fm.triggerAttackRelease("E3",2.0,t);},3200),
+ aldehydique:()=>P((reg,t)=>{const s=reg(new Tone.Synth({oscillator:{type:"sine"},envelope:{attack:0.05,decay:0.2,sustain:0.9,release:0.6}})).toDestination();const m=reg(new Tone.MetalSynth({frequency:2600,envelope:{attack:0.002,decay:0.8,release:0.2},harmonicity:12,modulationIndex:8,resonance:9000,octaves:1})).toDestination();m.volume.value=-18;s.triggerAttackRelease("A6",1.8,t);m.triggerAttackRelease("A7",0.6,t);},3000),
+ marin:()=>P((reg,t)=>{const rev=reg(fv(0.8,3000,0.3));const am=reg(new Tone.AMSynth({harmonicity:1,envelope:{attack:0.6,decay:0.5,sustain:0.7,release:1.5}})).connect(rev);const af=reg(new Tone.AutoFilter({frequency:0.4,depth:0.8,baseFrequency:300,octaves:3}).start()).connect(rev);const ns=reg(new Tone.NoiseSynth({noise:{type:"pink"},envelope:{attack:0.8,decay:0.6,sustain:0.5,release:1.2}})).connect(af);am.triggerAttackRelease("D2",2.3,t);ns.triggerAttackRelease(2.2,t);},3600),
+ resineux:()=>P((reg,t)=>{const rev=reg(fv(0.8,4000,0.35));const ch=reg(new Tone.Chorus(2,3,0.3).start()).connect(rev);const am=reg(new Tone.AMSynth({harmonicity:1.5,envelope:{attack:0.3,decay:0.4,sustain:0.8,release:1.4}})).connect(ch);am.triggerAttackRelease("G3",2.2,t);},3600),
+ umami:()=>P((reg,t)=>{const rev=reg(fv(0.6,2500,0.2));const poly=reg(new Tone.PolySynth(Tone.FMSynth).connect(rev));poly.set({harmonicity:1,modulationIndex:2,envelope:{attack:0.3,decay:0.5,sustain:0.85,release:1.5}});poly.triggerAttackRelease(["C2","G2","C3"],2.1,t);},3400),
+ lactique:()=>P((reg,t)=>{const ch=reg(new Tone.Chorus(3,2,0.3).start()).toDestination();const rev=reg(fv(0.6,3800,0.25));ch.connect(rev);const d=reg(new Tone.DuoSynth({vibratoAmount:0.2,harmonicity:1.5,voice0:{envelope:{attack:0.4,release:1.2}},voice1:{envelope:{attack:0.5,release:1.2}}})).connect(ch);d.triggerAttackRelease("F3",2.0,t);},3400),
+};
+
+/* ===== Plan 2 : Partition abstraite (un instrument approché par famille) ===== */
+const DESC_P2={electrique:"pizz cordes",brulant:"guitare saturée",maillard:"vibraphone",doux:"chœur",floral:"harpe",terreux:"contrebasse archet",fermente:"kalimba",fruite:"steelpan",animal:"didgeridoo",boise:"guitare acoustique",frais:"harmonica de verre",fume:"cymbale frottée",epice:"basson",aldehydique:"boîte à musique",marin:"hang drum",resineux:"orgue à tuyaux",umami:"piano préparé",lactique:"Fender Rhodes"};
+const PATCH_P2 = {
+ electrique:()=>P((reg,t)=>{const hp=reg(new Tone.Filter(1600,"highpass")).toDestination();const d=reg(new Tone.Distortion(0.25)).connect(hp);const s=reg(new Tone.PluckSynth({attackNoise:4,dampening:6000,resonance:0.9})).connect(d);["E6","D6","B5"].forEach((n,i)=>s.triggerAttackRelease(n,0.18,t+i*0.1));},2200),
+ brulant:()=>P((reg,t)=>{const d=reg(new Tone.Distortion(0.95)).toDestination();const m=reg(new Tone.MonoSynth({oscillator:{type:"sawtooth"},filterEnvelope:{baseFrequency:200,octaves:3},envelope:{attack:0.005,decay:0.3,sustain:0.2,release:0.4}})).connect(d);m.triggerAttackRelease("C3",0.5,t);m.triggerAttackRelease("F#3",0.5,t+0.02);},2200),
+ maillard:()=>P((reg,t)=>{const rev=reg(fv(0.5,3000,0.2));const tr=reg(new Tone.Tremolo(5,0.4).start()).connect(rev);const fm=reg(new Tone.FMSynth({harmonicity:4,modulationIndex:2,envelope:{attack:0.005,decay:1.2,sustain:0.1,release:1}})).connect(tr);["C4","E4"].forEach((n,i)=>fm.triggerAttackRelease(n,1.2,t+i*0.05));},2800),
+ doux:()=>P((reg,t)=>{const rev=reg(fv(0.8,4500,0.4));const p=reg(new Tone.PolySynth(Tone.Synth).connect(rev));p.set({oscillator:{type:"sine"},envelope:{attack:0.6,decay:0.5,sustain:0.7,release:1.6}});p.triggerAttackRelease(["A3","C4","E4"],2.0,t);},3400),
+ floral:()=>P((reg,t)=>{const rev=reg(fv(0.9,5000,0.55));const s=reg(new Tone.PluckSynth({attackNoise:1,dampening:4000,resonance:0.95})).connect(rev);["A5","C6","E6","G6","A6"].forEach((n,i)=>s.triggerAttackRelease(n,0.4,t+i*0.13));},3200),
+ terreux:()=>P((reg,t)=>{const lp=reg(new Tone.Filter({frequency:160,type:"lowpass",Q:5})).toDestination();const fm=reg(new Tone.FMSynth({harmonicity:0.5,modulationIndex:4,envelope:{attack:0.5,decay:0.4,sustain:0.9,release:1.2}})).connect(lp);["C2","G2"].forEach(n=>fm.triggerAttackRelease(n,2.0,t));},3200),
+ fermente:()=>P((reg,t)=>{const bp=reg(new Tone.Filter(1400,"bandpass")).toDestination();const s=reg(new Tone.PluckSynth({attackNoise:0.5,dampening:3000,resonance:0.8})).connect(bp);const notes=["C5","D5","E5","G5","A5"];for(let i=0;i<10;i++)s.triggerAttackRelease(notes[Math.floor(Math.random()*5)],0.12,t+Math.random()*1.8);},2600),
+ fruite:()=>P((reg,t)=>{const rev=reg(fv(0.4,4000,0.2));const m=reg(new Tone.MetalSynth({frequency:600,envelope:{attack:0.001,decay:0.5,release:0.2},harmonicity:5,modulationIndex:10,resonance:4000,octaves:1.4})).connect(rev);["C5","E5","G5"].forEach((n,i)=>m.triggerAttackRelease(n,0.4,t+i*0.13));},2400),
+ animal:()=>P((reg,t)=>{const tr=reg(new Tone.Tremolo(2.5,0.5).start()).toDestination();const am=reg(new Tone.AMSynth({harmonicity:1,envelope:{attack:0.6,decay:0.3,sustain:0.9,release:1}})).connect(tr);am.triggerAttackRelease("A1",2.3,t);const lp=reg(new Tone.Filter(300,"lowpass")).toDestination();const ns=reg(new Tone.NoiseSynth({noise:{type:"brown"},envelope:{attack:0.5,decay:0.5,sustain:0.4,release:1}})).connect(lp);ns.triggerAttackRelease(2.2,t);},3400),
+ boise:()=>P((reg,t)=>{const rev=reg(fv(0.6,3000,0.25));const s=reg(new Tone.PluckSynth({attackNoise:2,dampening:3500,resonance:0.9})).connect(rev);["D3","A3"].forEach((n,i)=>s.triggerAttackRelease(n,0.6,t+i*0.08));},2600),
+ frais:()=>P((reg,t)=>{const ch=reg(new Tone.Chorus(1.5,3,0.3).start()).toDestination();const s=reg(new Tone.Synth({oscillator:{type:"sine"},envelope:{attack:0.02,decay:0.3,sustain:0.6,release:1.5}})).connect(ch);s.triggerAttackRelease("E6",1.6,t);},2600),
+ fume:()=>P((reg,t)=>{const d=reg(new Tone.Distortion(0.5)).toDestination();const bp=reg(new Tone.Filter({frequency:2500,type:"bandpass",Q:2})).connect(d);const ns=reg(new Tone.NoiseSynth({noise:{type:"white"},envelope:{attack:0.3,decay:0.6,sustain:0.5,release:1}})).connect(bp);ns.triggerAttackRelease(2.2,t);},3200),
+ epice:()=>P((reg,t)=>{const d=reg(new Tone.Distortion(0.15)).toDestination();const fm=reg(new Tone.FMSynth({harmonicity:1.5,modulationIndex:5,oscillator:{type:"square"},envelope:{attack:0.06,decay:0.4,sustain:0.6,release:1}})).connect(d);["E3","G3"].forEach(n=>fm.triggerAttackRelease(n,1.8,t));},3000),
+ aldehydique:()=>P((reg,t)=>{const fm=reg(new Tone.FMSynth({harmonicity:6,modulationIndex:12,envelope:{attack:0.001,decay:0.6,sustain:0,release:0.5}})).toDestination();fm.triggerAttackRelease("A6",0.5,t);const s=reg(new Tone.Synth({oscillator:{type:"sine"},envelope:{attack:0.1,decay:0.2,sustain:0.8,release:0.5}})).toDestination();s.volume.value=-14;s.triggerAttackRelease("A7",1.4,t+0.1);},2600),
+ marin:()=>P((reg,t)=>{const af=reg(new Tone.AutoFilter({frequency:0.5,depth:0.7,baseFrequency:250,octaves:3}).start()).toDestination();const m=reg(new Tone.MetalSynth({frequency:300,envelope:{attack:0.005,decay:1.5,release:0.3},harmonicity:3,modulationIndex:6,resonance:2000,octaves:1.5})).connect(af);["D4","A4"].forEach((n,i)=>m.triggerAttackRelease(n,1.2,t+i*0.2));},3000),
+ resineux:()=>P((reg,t)=>{const rev=reg(fv(0.85,4000,0.35));const ch=reg(new Tone.Chorus(2,3,0.3).start()).connect(rev);const p=reg(new Tone.PolySynth(Tone.Synth).connect(ch));p.set({oscillator:{type:"sine"},detune:6,envelope:{attack:0.3,decay:0.3,sustain:0.9,release:1.4}});p.triggerAttackRelease(["G3","D4"],2.2,t);},3600),
+ umami:()=>P((reg,t)=>{const rev=reg(fv(0.6,2200,0.25));const m=reg(new Tone.MembraneSynth({octaves:4,pitchDecay:0.1})).connect(rev);m.triggerAttackRelease("C2",0.6,t);const mt=reg(new Tone.MetalSynth({frequency:120,envelope:{attack:0.01,decay:2,release:0.5},harmonicity:2,modulationIndex:3,resonance:800,octaves:2})).connect(rev);["C2","D2","G2"].forEach(n=>mt.triggerAttackRelease(n,1.8,t));},3200),
+ lactique:()=>P((reg,t)=>{const ch=reg(new Tone.Chorus(3,2.5,0.3).start()).toDestination();const p=reg(new Tone.PolySynth(Tone.FMSynth).connect(ch));p.set({harmonicity:1,modulationIndex:1.2,envelope:{attack:0.02,decay:0.6,sustain:0.6,release:1.2}});p.triggerAttackRelease(["F3","A3","C4","E4"],1.8,t);},3000),
+};
+
+/* ===== Plan 5 : Data-driven (params dérivés du lexique) ===== */
+const DATA5={electrique:{note:"E6",bright:0.95,rough:0.2,attack:0.005,tonal:1},brulant:{note:"C3",bright:0.5,rough:0.9,attack:0.005,tonal:1},maillard:{note:"C4",bright:0.5,rough:0.3,attack:0.05,tonal:1},doux:{note:"A3",bright:0.3,rough:0.05,attack:0.5,tonal:1},floral:{note:"A5",bright:0.8,rough:0.1,attack:0.05,tonal:1},terreux:{note:"C2",bright:0.15,rough:0.3,attack:0.4,tonal:1},fermente:{note:"D5",bright:0.6,rough:0.4,attack:0.02,tonal:1},fruite:{note:"C5",bright:0.75,rough:0.2,attack:0.01,tonal:1},animal:{note:"A1",bright:0.1,rough:0.4,attack:0.6,tonal:1},boise:{note:"D3",bright:0.35,rough:0.25,attack:0.1,tonal:1},frais:{note:"E6",bright:0.9,rough:0.05,attack:0.02,tonal:1},fume:{note:"C3",bright:0.2,rough:0.7,attack:0.2,tonal:0},epice:{note:"E3",bright:0.4,rough:0.4,attack:0.06,tonal:1},aldehydique:{note:"A6",bright:0.95,rough:0.05,attack:0.05,tonal:1},marin:{note:"D3",bright:0.4,rough:0.2,attack:0.4,tonal:1},resineux:{note:"G3",bright:0.5,rough:0.15,attack:0.3,tonal:1},umami:{note:"C2",bright:0.2,rough:0.35,attack:0.4,tonal:1},lactique:{note:"F3",bright:0.35,rough:0.1,attack:0.3,tonal:1}};
+function mkP5(id){return ()=>P((reg,t)=>{const d=DATA5[id];const rev=reg(fv(0.5,3000,0.12+d.bright*0.18));
+ if(d.tonal){const type=d.bright>0.65?"sawtooth":(d.bright<0.35?"sine":"triangle");const filt=reg(new Tone.Filter({frequency:200+d.bright*7000,type:"lowpass",Q:1+d.rough*4})).connect(rev);const tail=d.rough>0.3?reg(new Tone.Distortion(d.rough)).connect(filt):filt;const s=reg(new Tone.Synth({oscillator:{type},envelope:{attack:d.attack,decay:0.4,sustain:0.7,release:1.2}})).connect(tail);s.triggerAttackRelease(d.note,2.0,t);}
+ else{const filt=reg(new Tone.Filter(400+d.bright*2000,"lowpass")).connect(rev);const dist=reg(new Tone.Distortion(d.rough)).connect(filt);const ns=reg(new Tone.NoiseSynth({noise:{type:"brown"},envelope:{attack:d.attack,decay:0.5,sustain:0.6,release:1}})).connect(dist);ns.triggerAttackRelease(2.0,t);}
+},3000);}
+const PATCH_P5=Object.fromEntries(FAMS.map(f=>[f[0],mkP5(f[0])]));
+const DESC_P5=Object.fromEntries(FAMS.map(f=>{const d=DATA5[f[0]];return [f[0],`${d.note} · brillance ${d.bright} · rugosité ${d.rough}`];}));
+
+/* ===== Plan 7 : Matière (physical modeling approché) ===== */
+const MAT7={electrique:["metalHot","E6"],brulant:["metalHot","C3"],maillard:["wood","C4"],doux:["air","A3"],floral:["glass","A5"],terreux:["earth","C2"],fermente:["water","C5"],fruite:["glass","E5"],animal:["skin","A1"],boise:["wood","D3"],frais:["glass","E6"],fume:["metalHot","C3"],epice:["wood","E3"],aldehydique:["glass","A6"],marin:["water","D4"],resineux:["air","G3"],umami:["earth","C2"],lactique:["air","F3"]};
+function matEngine(reg,t,mat,note){
+ if(mat==="glass"){const c=reg(new Tone.Chorus(1,3,0.2).start()).toDestination();const m=reg(new Tone.MetalSynth({frequency:1000,envelope:{attack:0.001,decay:1.4,release:0.2},harmonicity:9,modulationIndex:18,resonance:8000,octaves:1.2})).connect(c);m.triggerAttackRelease(note,1.0,t);}
+ else if(mat==="metalHot"){const d=reg(new Tone.Distortion(0.6)).toDestination();const m=reg(new Tone.MetalSynth({frequency:400,envelope:{attack:0.001,decay:0.8,release:0.2},harmonicity:6,modulationIndex:24,resonance:3000,octaves:1.5})).connect(d);m.triggerAttackRelease(note,0.6,t);}
+ else if(mat==="wood"){const rev=reg(fv(0.4,2500,0.15));const s=reg(new Tone.PluckSynth({attackNoise:2,dampening:2600,resonance:0.85})).connect(rev);s.triggerAttackRelease(note,0.5,t);const mm=reg(new Tone.MembraneSynth({octaves:3,pitchDecay:0.06})).connect(rev);mm.triggerAttackRelease(note,0.3,t);}
+ else if(mat==="water"){const lp=reg(new Tone.Filter(900,"lowpass")).toDestination();const s=reg(new Tone.PluckSynth({attackNoise:0.5,dampening:2500,resonance:0.7})).connect(lp);for(let i=0;i<8;i++)s.triggerAttackRelease(note,0.1,t+Math.random()*1.6);const ns=reg(new Tone.NoiseSynth({noise:{type:"pink"},envelope:{attack:0.3,decay:0.4,sustain:0.3,release:0.8}})).connect(lp);ns.triggerAttackRelease(1.6,t);}
+ else if(mat==="earth"){const lp=reg(new Tone.Filter(160,"lowpass")).toDestination();const fm=reg(new Tone.FMSynth({harmonicity:0.5,modulationIndex:6,envelope:{attack:0.3,decay:0.5,sustain:0.8,release:1}})).connect(lp);fm.triggerAttackRelease(note,2.0,t);const ns=reg(new Tone.NoiseSynth({noise:{type:"brown"},envelope:{attack:0.4,decay:0.6,sustain:0.4,release:1}})).connect(lp);ns.triggerAttackRelease(2.0,t);}
+ else if(mat==="skin"){const lp=reg(new Tone.Filter(400,"lowpass")).toDestination();const m=reg(new Tone.MembraneSynth({octaves:5,pitchDecay:0.2})).connect(lp);m.triggerAttackRelease(note,1.5,t);}
+ else{const rev=reg(fv(0.7,4000,0.3));const af=reg(new Tone.AutoFilter({frequency:0.6,depth:0.6,baseFrequency:500,octaves:3}).start()).connect(rev);const ns=reg(new Tone.NoiseSynth({noise:{type:"pink"},envelope:{attack:0.6,decay:0.5,sustain:0.5,release:1.2}})).connect(af);ns.triggerAttackRelease(2.0,t);}
+}
+const PATCH_P7=Object.fromEntries(FAMS.map(f=>[f[0],()=>P((reg,t)=>{const[mat,note]=MAT7[f[0]];matEngine(reg,t,mat,note);},3200)]));
+const DESC_P7=Object.fromEntries(FAMS.map(f=>[f[0],"matière : "+MAT7[f[0]][0]]));
+
+/* ===== Plan 3 : Instruments réels (samples CDN) ===== */
+const SL_BASE="https://cdn.jsdelivr.net/gh/nbrosowsky/tonejs-instruments/samples/";
+const INSTR3={electrique:["guitar-electric","E5",0.5],brulant:["trumpet","C4",0.6],maillard:["harmonium","C4",1.4],doux:["clarinet","D4",1.8],floral:["harp","C5",0.8],terreux:["contrabass","C2",2.0],fermente:["guitar-nylon","E5",0.4],fruite:["guitar-acoustic","C5",0.5],animal:["tuba","A1",2.0],boise:["cello","D3",1.8],frais:["xylophone","C6",0.6],fume:["trombone","C3",1.6],epice:["bassoon","E3",1.6],aldehydique:["flute","A5",1.4],marin:["french-horn","D3",1.8],resineux:["organ","G3",2.0],umami:["piano","C2",2.0],lactique:["saxophone","F3",1.6]};
+const DESC3={electrique:"guitare électrique",brulant:"trompette",maillard:"harmonium",doux:"clarinette",floral:"harpe",terreux:"contrebasse",fermente:"guitare nylon",fruite:"guitare acoustique",animal:"tuba",boise:"violoncelle",frais:"xylophone",fume:"trombone",epice:"basson",aldehydique:"flûte",marin:"cor",resineux:"orgue",umami:"piano",lactique:"saxophone"};
+const samplerCache={};
+function getSampler(instr,cb){
+  const c=samplerCache[instr];
+  if(c){ if(c.loaded)cb(c.sampler); else c.queue.push(cb); return; }
+  if(typeof SampleLibrary==="undefined"){ console.warn("SampleLibrary absent"); return; }
+  const entry={loaded:false,queue:[cb],sampler:null}; samplerCache[instr]=entry;
+  const s=SampleLibrary.load({instruments:instr,baseUrl:SL_BASE,onload:()=>{entry.loaded=true;entry.queue.forEach(f=>f(entry.sampler));entry.queue=[];}});
+  entry.sampler=s; try{s.toDestination();}catch(_){}
+}
+
+/* ===== Plan 6 : Instruments du monde (soundfont GM) ===== */
+const INSTR6={electrique:["agogo","C6",0.4],brulant:["taiko_drum","C3",0.5],maillard:["marimba","C4",0.9],doux:["pan_flute","C5",1.5],floral:["koto","C5",0.9],terreux:["shakuhachi","C3",1.6],fermente:["kalimba","C5",0.5],fruite:["steel_drums","C5",0.6],animal:["bagpipe","C3",1.8],boise:["sitar","C4",1.3],frais:["glockenspiel","C6",0.6],fume:["shamisen","C3",0.9],epice:["shanai","C4",1.3],aldehydique:["music_box","C6",1.0],marin:["whistle","C5",1.3],resineux:["harmonica","C4",1.6],umami:["tubular_bells","C3",1.8],lactique:["ocarina","C5",1.4]};
+const DESC6={electrique:"agogo",brulant:"taiko",maillard:"marimba",doux:"flûte de pan",floral:"koto",terreux:"shakuhachi",fermente:"kalimba",fruite:"steel-drums",animal:"cornemuse",boise:"sitar",frais:"glockenspiel",fume:"shamisen",epice:"shanai",aldehydique:"boîte à musique",marin:"whistle",resineux:"harmonica",umami:"cloches tubulaires",lactique:"ocarina"};
+const sfCache={};
+function getSF(name,cb){
+  const c=sfCache[name];
+  if(c){ if(c.inst)cb(c.inst); else c.queue.push(cb); return; }
+  if(typeof Soundfont==="undefined"){ console.warn("Soundfont absent"); return; }
+  const entry={inst:null,queue:[cb]}; sfCache[name]=entry;
+  Soundfont.instrument(Tone.getContext().rawContext, name).then(inst=>{entry.inst=inst;entry.queue.forEach(f=>f(inst));entry.queue=[];}).catch(e=>console.warn("SF "+name,e));
+}
+
+/* ===== Sets A/B · Coordonnées amodales (rendu DÉRIVÉ de amodal_coordinates.json) =====
+   Set A = rendu paramétrique sobre, défendable (règles de mapping explicites, tags dans le JSON).
+   Set B = Set A + couches évocatrices (texture contextuelle, mouvement) — piste immersion. */
+const AMODAL={electrique:{reg:"aigu",val:0.341,int:0.582,warm:0.283,bright:0.827,rough:0.233,att:0.85},brulant:{reg:null,val:null,int:0.69,warm:1.0,bright:0.604,rough:0.0,att:0.85},maillard:{reg:null,val:0.439,int:0.585,warm:0.526,bright:0.315,rough:1.0,att:0.85},doux:{reg:null,val:0.706,int:0.695,warm:0.527,bright:0.634,rough:0.299,att:0.15},floral:{reg:"aigu",val:0.565,int:0.63,warm:0.31,bright:1.0,rough:0.237,att:0.15},terreux:{reg:"grave",val:0.411,int:0.543,warm:0.299,bright:0.658,rough:0.205,att:0.15},fermente:{reg:null,val:0.203,int:0.679,warm:0.533,bright:0.0,rough:0.411,att:0.15},fruite:{reg:null,val:0.606,int:0.563,warm:0.32,bright:0.808,rough:0.503,att:0.15},animal:{reg:null,val:0.497,int:0.584,warm:0.584,bright:0.508,rough:0.595,att:0.15},boise:{reg:"grave",val:0.653,int:0.532,warm:0.519,bright:0.729,rough:0.399,att:0.15},frais:{reg:"aigu",val:0.564,int:0.519,warm:0.0,bright:0.756,rough:0.156,att:0.85},fume:{reg:null,val:0.356,int:0.662,warm:0.576,bright:0.331,rough:0.429,att:0.85},epice:{reg:null,val:0.567,int:0.578,warm:0.631,bright:0.533,rough:0.112,att:0.85},aldehydique:{reg:null,val:0.452,int:0.606,warm:0.633,bright:0.237,rough:0.553,att:0.85},marin:{reg:null,val:null,int:null,warm:null,bright:null,rough:null,att:0.15},resineux:{reg:null,val:0.556,int:0.538,warm:0.077,bright:0.946,rough:0.108,att:0.15},umami:{reg:"grave",val:null,int:null,warm:null,bright:null,rough:null,att:0.15},lactique:{reg:null,val:null,int:null,warm:null,bright:null,rough:null,att:0.15}};
+const TEX_B={electrique:["white",3500,"highpass"],brulant:["white",1200,"lowpass"],maillard:["pink",2500,"bandpass"],doux:["pink",800,"lowpass"],floral:["white",6000,"highpass"],terreux:["brown",300,"lowpass"],fermente:["pink",1500,"bandpass"],fruite:["white",4000,"highpass"],animal:["brown",250,"lowpass"],boise:["pink",1000,"lowpass"],frais:["white",7000,"highpass"],fume:["brown",600,"lowpass"],epice:["pink",1800,"bandpass"],aldehydique:["white",5000,"highpass"],marin:["pink",700,"lowpass"],resineux:["white",4500,"highpass"],umami:["brown",400,"lowpass"],lactique:["pink",900,"lowpass"]};
+const GRANULAR=new Set(["maillard","fermente","marin","fume","fruite"]);
+function amGet(c,k,def){return (c&&c[k]!=null)?c[k]:def;}
+function amMidi(c){let h; if(c.reg==="grave")h=0.12; else if(c.reg==="aigu")h=0.88; else h=0.5*amGet(c,"bright",0.5)+0.5*(1-amGet(c,"warm",0.5)); return Math.round(36+h*48);} // C2..C6 ; ancre registre ✓emp prioritaire
+function renderAmodal(reg,t,id,imm){
+  const c=AMODAL[id];
+  const val=amGet(c,"val",0.5),intn=amGet(c,"int",0.5),warm=amGet(c,"warm",0.5),bright=amGet(c,"bright",0.5),rough=amGet(c,"rough",0.3),att=amGet(c,"att",0.5);
+  const midi=amMidi(c), hz=Tone.Frequency(midi,"midi").toFrequency();
+  const wet=0.10+val*0.25, rev=reg(fv(imm?0.7:0.5,3000,imm?Math.min(0.6,wet+0.1):wet)); // valence -> bloom réverbe
+  const type=bright>0.66?"sawtooth":(bright<0.34?"sine":"triangle");                    // brillance -> harmoniques
+  const filt=reg(new Tone.Filter({frequency:250+bright*7000,type:"lowpass",Q:1+rough*3})).connect(rev); // brillance -> cutoff/centroïde
+  let node=filt; if(rough>0.25){node=reg(new Tone.Distortion(rough*0.7)).connect(filt);}  // rugosité -> distorsion
+  const attack=0.004+(1-att)*0.4, dur=imm?3.0:1.9;                                        // Bouba/Kiki -> attaque
+  const s=reg(new Tone.Synth({oscillator:{type},envelope:{attack,decay:0.4,sustain:0.7,release:imm?1.8:1.2}})).connect(node);
+  s.volume.value=-16+intn*10; s.triggerAttackRelease(hz,dur,t);                           // intensité -> loudness
+  if(warm>0.6){const sub=reg(new Tone.Synth({oscillator:{type:"sine"},envelope:{attack:attack+0.05,decay:0.4,sustain:0.6,release:1.4}})).connect(rev);sub.volume.value=-22;sub.triggerAttackRelease(Tone.Frequency(midi-12,"midi").toFrequency(),dur,t);} // chaleur -> corps grave
+  if(val>0.6){const h2=reg(new Tone.Synth({oscillator:{type},envelope:{attack,decay:0.4,sustain:0.6,release:1.2}})).connect(node);h2.volume.value=-14;h2.triggerAttackRelease(Tone.Frequency(midi+7,"midi").toFrequency(),dur,t);} // valence+ -> quinte consonante
+  else if(val<0.35){const h2=reg(new Tone.Synth({oscillator:{type},envelope:{attack,decay:0.4,sustain:0.5,release:1.0}})).connect(node);h2.volume.value=-16;h2.triggerAttackRelease(Tone.Frequency(midi+1,"midi").toFrequency(),dur,t);} // valence- -> seconde mineure (tension)
+  if(imm){
+    const[nt,ff,ft]=TEX_B[id];
+    const af=reg(new Tone.AutoFilter({frequency:0.3+intn*0.5,depth:0.6,baseFrequency:ff*0.6,octaves:2}).start()).connect(rev);
+    const flt=reg(new Tone.Filter(ff,ft)).connect(af);
+    if(GRANULAR.has(id)){const ns=reg(new Tone.NoiseSynth({noise:{type:nt},envelope:{attack:0.005,decay:0.05,sustain:0}})).connect(flt);const ts=Array.from({length:14},()=>t+Math.random()*dur).sort((a,b)=>a-b);ts.forEach(tt=>ns.triggerAttackRelease(0.04,tt));}
+    else{const ns=reg(new Tone.NoiseSynth({noise:{type:nt},envelope:{attack:0.4,decay:0.5,sustain:0.4,release:1.2}})).connect(flt);ns.volume.value=-20;ns.triggerAttackRelease(dur,t);}
+  }
+}
+function mkSetA(id){return ()=>P((reg,t)=>renderAmodal(reg,t,id,false),3000);}
+function mkSetB(id){return ()=>P((reg,t)=>renderAmodal(reg,t,id,true),4000);}
+const PATCH_SETA=Object.fromEntries(FAMS.map(f=>[f[0],mkSetA(f[0])]));
+const PATCH_SETB=Object.fromEntries(FAMS.map(f=>[f[0],mkSetB(f[0])]));
+const DESC_SETA=Object.fromEntries(FAMS.map(f=>{const c=AMODAL[f[0]];const rg=c.reg||"registre dérivé";const nul=c.val==null;return [f[0], nul? rg+" · ◆des (pas d'ancre odeur)" : rg+` · val ${c.val} · warm ${c.warm} · rough ${c.rough}`];}));
+const DESC_SETB=Object.fromEntries(FAMS.map(f=>[f[0], (DESC_SETA[f[0]])+" + texture"]));
+
+/* ===== Batches ===== */
+const BATCHES = [
+ {id:"setA_amodal",name:"Set A · Amodal (dérivé)",type:"synth",patches:PATCH_SETA,d:DESC_SETA,posture:"<b>Rendu DÉRIVÉ des coordonnées amodales</b> (data odeur → paramètres son, cf. <code>amodal_coordinates.json</code>). Hauteur = ancre <b>✓emp</b> grave/aigu (sinon dérivée brillance+chaleur) · attaque = <b>✓emp</b> Bouba/Kiki · brillance→cutoff · rugosité→disto · valence→consonance/réverbe · intensité→loudness · chaleur→corps grave. Sobre, chaque règle traçable. 15/17/18 = ◆des (pas d'ancre odeur)."},
+ {id:"setB_immersion",name:"Set B · Immersion",type:"synth",patches:PATCH_SETB,d:DESC_SETB,posture:"<b>Set A + couches évocatrices</b> (texture contextuelle par famille, mouvement/autofilter, durée). Piste expérimentale — vise le « faire ressentir », hors contrainte empirique. À départager de Set A par l'expérience de congruence."},
+ {id:"synth1",name:"Synthés v1",type:"synth",patches:PATCH_V1,d:DESC_V1,posture:"<b>Un moteur de synthé + effets par famille.</b> Premier jet — plusieurs se ressemblent encore (chaud-médium ; graves). Base de comparaison."},
+ {id:"plan2",name:"Plan 2 · Partition abstraite",type:"synth",patches:PATCH_P2,d:DESC_P2,posture:"<b>Un instrument (approché) distinct par famille</b>, choisi comme traduction synesthésique + registre/gamme/articulation/effets posés exprès. Divergence maximale par le timbre."},
+ {id:"plan5",name:"Plan 5 · Data-driven",type:"synth",patches:PATCH_P5,d:DESC_P5,posture:"<b>Le son dérive des données du lexique</b> : registre (grave/aigu), brillance (couleur), rugosité (texture), attaque (Bouba/Kiki). Systématique, unique par construction."},
+ {id:"plan7",name:"Plan 7 · Matière",type:"synth",patches:PATCH_P7,d:DESC_P7,posture:"<b>Le son EST la matière</b> de la famille, frappée/frottée : verre, métal chaud, bois, eau, terre, peau, air. Modélisation physique approchée."},
+ {id:"ia_amb",name:"IA-ambiance",type:"audio",dir:"audio/ia_amb",ext:"mp3",posture:"<b>Nappes IA (MusicGen).</b> Repère de ce qu'on <b>ne veut pas</b> : trop cousines, floues, sans instrument franc. 14/18."},
+ {id:"plan1",name:"Plan 1 · Prompts IA (ElevenLabs)",type:"audio",dir:"audio/elevenlabs",ext:"mp3",posture:"<b>SFX génératif IA (ElevenLabs) depuis les prompts verbeux.</b> Un rendu « sound-design » par famille, ~5 s. 18/18."},
+ {id:"plan3",name:"Plan 3 · Instruments réels",type:"sampler",posture:"<b>Un vrai instrument échantillonné par famille</b> (samples CDN) — le choix de l'instrument EST l'identité. 1er clic sur un pad = petit temps de chargement du sample."},
+ {id:"plan4",name:"Plan 4 · SFX réels (Freesound)",type:"audio",dir:"audio/freesound",ext:"mp3",posture:"<b>Un enregistrement réel par famille</b> (Freesound, CC). Ancrage « monde réel » brut — certains matchs sont approximatifs, à départager. 18/18."},
+ {id:"plan6",name:"Plan 6 · Instruments du monde",type:"sf",posture:"<b>Un instrument du monde par famille</b> (banque General MIDI) : koto, sitar, shakuhachi, kalimba, steel-drums, cornemuse, cloches tubulaires… Ancrage culturel, timbres très typés. 1er clic = chargement du sample."},
+ {id:"stableaudio",name:"Plan · Stable Audio (local)",type:"audio",dir:"audio/stableaudio",ext:"mp3",posture:"<b>SFX génératif LOCAL (Stable Audio Open, 0 $).</b> Diffusion audio depuis les prompts verbeux, ~5 s. 18/18."},
+];
+
+/* ===== Lecture (unifiée) ===== */
+let started=false, current="setA_amodal", seq={playing:false,token:null,timers:[],audios:[]};
+const cards={};
+async function ensureAudio(){ if(!started){ await Tone.start(); started=true; } }
+function numFor(id){ const i=FAMS.findIndex(f=>f[0]===id); return String(i+1).padStart(2,"0")+"_"+id; }
+function currentBatch(){ return BATCHES.find(b=>b.id===current); }
+function litOff(){ Object.values(cards).forEach(c=>c.classList.remove("play")); }
+function glow(card,ms){ if(!card)return; card.classList.add("play"); if(card._g)clearTimeout(card._g); card._g=setTimeout(()=>card.classList.remove("play"),ms); }
+function playCard(b,id){
+  const card=cards[id];
+  if(b.type==="synth"){ (b.patches[id]||(()=>{}))(); glow(card,750); }
+  else if(b.type==="sampler"){ const A=INSTR3[id]; if(A){ getSampler(A[0],s=>{try{s.triggerAttackRelease(A[1],A[2])}catch(_){}}); glow(card,A[2]*1000+700); } }
+  else if(b.type==="sf"){ const A=INSTR6[id]; if(A){ getSF(A[0],inst=>{try{inst.play(A[1],undefined,{duration:A[2]})}catch(_){}}); glow(card,A[2]*1000+700); } }
+  else if(b.type==="audio"){ const a=new Audio(`${b.dir}/${numFor(id)}.${b.ext||"wav"}`); if(card)card.classList.add("play"); const off=()=>{if(card)card.classList.remove("play")}; a.addEventListener("ended",off); a.addEventListener("error",off); a.play().catch(off); }
+}
+let allBtnEl=null;
+function updateAllBtn(){ if(allBtnEl) allBtnEl.textContent = seq.playing ? "⏹ Arrêter" : "▶ Tout enchaîner"; }
+function stopSeq(){ seq.playing=false; seq.token=null; seq.timers.forEach(clearTimeout); seq.timers=[]; seq.audios.forEach(a=>{try{a.pause()}catch(_){}}); seq.audios=[]; litOff(); updateAllBtn(); }
+async function playAll(){
+  if(seq.playing){ stopSeq(); return; }
+  await ensureAudio();
+  seq.playing=true; const tok={}; seq.token=tok; updateAllBtn();
+  const b=currentBatch();
+  for(const [id] of FAMS){
+    if(!seq.playing||seq.token!==tok) break;
+    litOff(); const card=cards[id]; if(card) card.classList.add("play");
+    await new Promise(res=>{
+      if(b.type==="synth"){ (b.patches[id]||(()=>{}))(); seq.timers.push(setTimeout(res,1100)); }
+      else if(b.type==="sampler"){ const A=INSTR3[id]; if(A) getSampler(A[0],s=>{try{s.triggerAttackRelease(A[1],A[2])}catch(_){}}); seq.timers.push(setTimeout(res,1600)); }
+      else if(b.type==="sf"){ const A=INSTR6[id]; if(A) getSF(A[0],inst=>{try{inst.play(A[1],undefined,{duration:A[2]})}catch(_){}}); seq.timers.push(setTimeout(res,1600)); }
+      else { const a=new Audio(`${b.dir}/${numFor(id)}.${b.ext||"wav"}`); seq.audios.push(a); let done=false; const fin=()=>{if(!done){done=true;try{a.pause()}catch(_){}res();}}; a.addEventListener("ended",fin); a.addEventListener("error",fin); a.play().catch(fin); seq.timers.push(setTimeout(fin,3000)); }
+    });
+    if(card) card.classList.remove("play");
+  }
+  if(seq.token===tok) stopSeq();
+}
+
+const pillsEl=document.getElementById("pills"), grid=document.getElementById("grid"), postureEl=document.getElementById("posture"), barEl=document.getElementById("bar");
+function renderPills(){ pillsEl.innerHTML=""; BATCHES.forEach(b=>{const p=document.createElement("button");p.className="pill"+(b.id===current?" active":"")+(b.type==="soon"?" soon":"");p.textContent=b.name;if(b.type!=="soon")p.onclick=()=>{current=b.id;render();};pillsEl.appendChild(p);}); }
+function render(){
+  stopSeq(); renderPills();
+  const b=currentBatch();
+  postureEl.innerHTML=b.posture||"";
+  barEl.innerHTML=""; grid.innerHTML=""; for(const k in cards) delete cards[k];
+  if(b.type==="soon"){ grid.innerHTML=`<div class="card" style="grid-column:1/-1;color:var(--ink3)">À produire (ressource requise). Cf. BATCH_PLANS.md.</div>`; return; }
+  allBtnEl=document.createElement("button"); allBtnEl.className="btn"; updateAllBtn(); allBtnEl.onclick=playAll; barEl.appendChild(allBtnEl);
+  const hint=document.createElement("span"); hint.className="hint"; hint.textContent="clique un pad pour jouer · le pad s'éclaire pendant la lecture"; barEl.appendChild(hint);
+  FAMS.forEach(([id,name,color])=>{
+    const desc = b.type==="synth" ? (b.d&&b.d[id]||"") : b.type==="sampler" ? (DESC3[id]||"") : b.type==="sf" ? (DESC6[id]||"") : "nappe IA — clique pour jouer";
+    const c=document.createElement("div"); c.className="card clk";
+    c.innerHTML=`<div class="glow" style="background:radial-gradient(circle at 30% 20%, ${color}, transparent 70%)"></div><div class="top"><span class="chip" style="background:${color}"></span><span class="name" style="color:${color}">${name}</span></div><div class="desc">${desc}</div>`;
+    c.onclick=()=>{ ensureAudio().then(()=>playCard(b,id)); };
+    cards[id]=c; grid.appendChild(c);
+  });
+}
+render();
+</script>
+</body>
+</html>
