@@ -8,7 +8,7 @@
 <script src="https://cdn.jsdelivr.net/gh/nbrosowsky/tonejs-instruments/Tonejs-Instruments.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
 <style>
-:root{--bg:#14161c;--card:#1d212b;--ink:#eceef2;--ink2:#aeb6c2;--ink3:#6b7280;--line:#2a2f3a;--acc:#7aa2ff}
+:root{--bg:#14161c;--card:#1d212b;--ink:#eceef2;--ink2:#aeb6c2;--ink3:#6b7280;--line:#2a2f3a;--acc:#7aa2ff;--err:#e0555a}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 .wrap{max-width:680px;margin:0 auto;padding:28px 20px 90px}
@@ -18,21 +18,26 @@ h1{font-size:22px;margin:0 0 6px}
 .fam{font-size:21px;font-weight:700}
 .concept{color:var(--ink2);margin:2px 0 18px}
 .rowlist{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
-.srow{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-.srow.sel{border-color:var(--acc);background:#2c3550}
-button{font:inherit;color:var(--ink);background:#252b37;border:1px solid var(--line);border-radius:9px;padding:9px 14px;cursor:pointer}
+.srow{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;transition:border-color .12s,background .12s}
+.srow.sel{border-color:var(--acc);background:rgba(122,162,255,.12)}
+button{font:inherit;color:var(--ink);background:#252b37;border:1px solid var(--line);border-radius:9px;padding:9px 14px;cursor:pointer;transition:border-color .12s,background .12s,box-shadow .12s}
 button:hover{border-color:var(--acc)}
-.play{min-width:118px}
-.play.on{border-color:var(--acc);background:#2c3550}
+.play{min-width:120px}
+.play.on{border-color:var(--acc);background:var(--acc);color:#0b1020;font-weight:600;box-shadow:0 0 0 3px rgba(122,162,255,.28)}
 .pick{margin-left:auto;white-space:nowrap}
 .pick.sel{background:var(--acc);color:#0b1020;border-color:var(--acc);font-weight:600}
 .none{margin-top:8px}
+.none.sel{background:var(--acc);color:#0b1020;border-color:var(--acc);font-weight:600}
 textarea{font:inherit;color:var(--ink);background:#252b37;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;margin-top:12px;min-height:56px;resize:vertical}
 input{font:inherit;color:var(--ink);background:#252b37;border:1px solid var(--line);border-radius:10px;padding:11px 13px;width:100%;margin:6px 0}
+input.invalid{border-color:var(--err)}
+.field-err{color:var(--err);font-size:13px;margin:-2px 0 8px}
 label.chk{display:flex;gap:10px;align-items:flex-start;color:var(--ink2);font-size:14px;margin:12px 0}
 .nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
 .prog{color:var(--ink3);font-size:14px}
 .btn-primary{background:var(--acc);color:#0b1020;border-color:var(--acc);font-weight:600}
+.atlas-cta{display:inline-block;text-decoration:none;margin-top:18px}
+.introlink{color:var(--acc);text-decoration:none}
 .hint{color:var(--ink3);font-size:13px}
 .hidden{display:none}
 .tag{display:inline-block;font-size:12px;color:var(--ink3);border:1px solid var(--line);border-radius:6px;padding:1px 7px;margin-left:8px}
@@ -48,6 +53,7 @@ label.chk{display:flex;gap:10px;align-items:flex-start;color:var(--ink2);font-si
     commentaire est bienvenu. Il n'y a pas de bonne réponse : c'est votre ressenti de pro qui compte.</p>
     <p class="hint">~5–8 min · 18 familles · mettez le son 🔈 · rien n'est envoyé sans votre accord.</p>
     <button class="btn-primary" onclick="start()">Commencer</button>
+    <p class="hint" style="margin-top:16px">Ou explorez d'abord <a class="introlink" href="./">l'atlas complet des 18 familles →</a></p>
   </div>
 
   <div id="test" class="hidden">
@@ -70,12 +76,12 @@ label.chk{display:flex;gap:10px;align-items:flex-start;color:var(--ink2);font-si
     <p class="lead">Vos réponses valent de l'or. Peut-on vous recontacter (pour une version améliorée) ?
     Optionnel.</p>
     <div class="card">
-      <input id="prenom" placeholder="Prénom"/>
-      <input id="nom" placeholder="Nom"/>
+      <input id="prenom" placeholder="Prénom" autocomplete="given-name"/>
+      <input id="nom" placeholder="Nom" autocomplete="family-name"/>
       <input id="metier" placeholder="Métier / spécialité (sommelier, chef, parfumeur…)"/>
-      <input id="email" placeholder="Email" type="email"/>
-      <input id="tel" placeholder="Téléphone (optionnel)"/>
-      <input id="insta" placeholder="Instagram (optionnel)"/>
+      <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="Email"/>
+      <input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="Téléphone (optionnel)"/>
+      <input id="insta" placeholder="Instagram (optionnel) — @pseudo"/>
       <label class="chk"><input type="checkbox" id="consent"/>
         <span>J'accepte que mes réponses et coordonnées soient conservées pour ce projet de recherche
         et pour me recontacter. Je peux en demander la suppression à tout moment.</span></label>
@@ -90,6 +96,7 @@ label.chk{display:flex;gap:10px;align-items:flex-start;color:var(--ink2);font-si
   <div id="done" class="hidden">
     <h1>C'est envoyé ✅</h1>
     <p class="lead" id="doneMsg"></p>
+    <a class="btn-primary atlas-cta" href="./">Explorer l'atlas des 18 familles →</a>
   </div>
 </div>
 
@@ -146,15 +153,18 @@ function getSF(name,cb){const c=sfCache[name];if(c){if(c.inst)cb(c.inst);else c.
 
 /* ===== Les 7 approches ===== */
 const APPROACHES=["amodalA","amodalB","instrReal","instrWorld","elevenlabs","freesound","stableaudio"];
-let curAudio=null;
+let curAudio=null, glowTimer=null;
 function stopAudio(){ if(curAudio){try{curAudio.pause()}catch(_){}curAudio=null;} }
-function playApproach(id,ap){
-  stopAudio();
-  if(ap==="amodalA") playSet(id,false);
-  else if(ap==="amodalB") playSet(id,true);
-  else if(ap==="instrReal"){const A=INSTR3[id];getSampler(A[0],s=>{try{s.triggerAttackRelease(A[1],A[2])}catch(_){}});}
-  else if(ap==="instrWorld"){const A=INSTR6[id];getSF(A[0],inst=>{try{inst.play(A[1],undefined,{duration:A[2]})}catch(_){}});}
-  else { const a=new Audio(`audio/${ap}/${numFor(id)}.mp3`); curAudio=a; a.play().catch(e=>console.warn("audio",ap,e)); }
+function clearGlows(){ if(glowTimer){clearTimeout(glowTimer);glowTimer=null;} document.querySelectorAll("#rows .play.on").forEach(b=>b.classList.remove("on")); }
+function playApproach(id,ap,btn){
+  stopAudio(); clearGlows();
+  if(btn) btn.classList.add("on");
+  const off=()=>{ if(btn) btn.classList.remove("on"); };
+  if(ap==="amodalA"){ playSet(id,false); glowTimer=setTimeout(off,2000); }
+  else if(ap==="amodalB"){ playSet(id,true); glowTimer=setTimeout(off,3300); }
+  else if(ap==="instrReal"){ const A=INSTR3[id]; getSampler(A[0],s=>{try{s.triggerAttackRelease(A[1],A[2])}catch(_){}}); glowTimer=setTimeout(off,A[2]*1000+500); }
+  else if(ap==="instrWorld"){ const A=INSTR6[id]; getSF(A[0],inst=>{try{inst.play(A[1],undefined,{duration:A[2]})}catch(_){}}); glowTimer=setTimeout(off,A[2]*1000+500); }
+  else { const a=new Audio(`audio/${ap}/${numFor(id)}.mp3`); curAudio=a; a.addEventListener("ended",off); a.addEventListener("error",off); a.play().catch(off); glowTimer=setTimeout(off,6000); }
 }
 
 /* ===== Flux ===== */
@@ -170,29 +180,39 @@ function render(){
   $("prog").textContent=`${i+1} / ${FAMS.length}`;
   $("comment").value="";
   curSlots=shuffle([...APPROACHES]); curPick=null;
-  $("noneBtn").classList.remove("pick","sel");
+  $("noneBtn").classList.remove("sel");
   const rows=$("rows"); rows.innerHTML="";
   curSlots.forEach((ap,slot)=>{
     const div=document.createElement("div"); div.className="srow"; div.dataset.slot=slot;
-    div.innerHTML=`<button class="play">▶ Son ${slot+1}</button><button class="pick">celui-ci</button>`;
-    div.querySelector(".play").onclick=async()=>{ await ensure(); const b=div.querySelector(".play"); b.classList.add("on"); setTimeout(()=>b.classList.remove("on"),1400); playApproach(id,ap); };
+    div.innerHTML=`<button class="play">▶ Son ${slot+1}</button><button class="pick">choisir</button>`;
+    div.querySelector(".play").onclick=async()=>{ await ensure(); playApproach(id,ap,div.querySelector(".play")); };
     div.querySelector(".pick").onclick=()=>choose(slot);
     rows.appendChild(div);
   });
 }
 function choose(slot){
-  curPick=slot;
-  document.querySelectorAll("#rows .srow").forEach(r=>{const on=+r.dataset.slot===slot;r.classList.toggle("sel",on);r.querySelector(".pick").classList.toggle("sel",on);});
-  $("noneBtn").classList.remove("pick","sel");
+  const already = curPick===slot;
+  curPick = already ? null : slot;
+  document.querySelectorAll("#rows .srow").forEach(r=>{
+    const on = !already && (+r.dataset.slot===slot);
+    r.classList.toggle("sel",on);
+    const pb=r.querySelector(".pick"); pb.classList.toggle("sel",on); pb.textContent=on?"✓ choisi":"choisir";
+  });
+  if(!already) $("noneBtn").classList.remove("sel");
 }
-function pickNone(){ curPick="none"; document.querySelectorAll("#rows .srow").forEach(r=>{r.classList.remove("sel");r.querySelector(".pick").classList.remove("sel");}); $("noneBtn").classList.add("sel"); }
+function pickNone(){
+  const already = curPick==="none";
+  curPick = already ? null : "none";
+  document.querySelectorAll("#rows .srow").forEach(r=>{ r.classList.remove("sel"); const pb=r.querySelector(".pick"); pb.classList.remove("sel"); pb.textContent="choisir"; });
+  $("noneBtn").classList.toggle("sel", !already);
+}
 function next(){
   const fi=order[i]; const id=FAMS[fi][0];
   let pick=null;
   if(curPick==="none") pick="aucun";
   else if(curPick!=null) pick=curSlots[curPick]; // décodage aveugle -> nom d'approche
   results.push({famille:id, choix:pick, commentaire:$("comment").value.trim()||null, ordre:curSlots.join(",")});
-  stopAudio(); i++;
+  stopAudio(); clearGlows(); i++;
   if(i>=order.length){ $("test").classList.add("hidden"); showContact(); } else render();
 }
 function showContact(){
@@ -201,8 +221,19 @@ function showContact(){
   const top=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>`${k} ${v}×`).join(" · ");
   $("recap").textContent = top ? ("Vos préférences : "+top) : "";
 }
+
+/* ===== Validation formulaire ===== */
+function clearErrors(){ document.querySelectorAll("input.invalid").forEach(e=>e.classList.remove("invalid")); document.querySelectorAll(".field-err").forEach(e=>e.remove()); }
+function showErr(id,msg){ const el=$(id); el.classList.add("invalid"); const e=document.createElement("div"); e.className="field-err"; e.textContent=msg; el.insertAdjacentElement("afterend",e); return el; }
 function finish(){
-  const contact={prenom:$("prenom").value.trim(),nom:$("nom").value.trim(),metier:$("metier").value.trim(),email:$("email").value.trim(),tel:$("tel").value.trim(),insta:$("insta").value.trim()};
+  clearErrors();
+  const email=$("email").value.trim(), tel=$("tel").value.trim();
+  let firstErr=null;
+  if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) firstErr=firstErr||showErr("email","Format d'email invalide (ex. nom@domaine.fr).");
+  if(tel && !/^\+?[\d\s().\-]{6,20}$/.test(tel)) firstErr=firstErr||showErr("tel","Numéro de téléphone invalide.");
+  if(firstErr){ firstErr.scrollIntoView({block:"center"}); try{firstErr.focus()}catch(_){}; return; }
+  const insta=$("insta").value.trim().replace(/^@/,"").replace(/^https?:\/\/(www\.)?instagram\.com\//i,"").replace(/\/+$/,"");
+  const contact={prenom:$("prenom").value.trim(),nom:$("nom").value.trim(),metier:$("metier").value.trim(),email,tel,insta};
   const data={ts:new Date().toISOString(),candidate:"pro-multi-approche",results,contact};
   try{ localStorage.setItem("proson_"+data.ts, JSON.stringify(data)); }catch(_){}
   if(!$("consent").checked){ download(data); return; }
